@@ -63,6 +63,10 @@ jobs:
       # XCODE_VERSIE hieronder is de versie die het iOS-pakket van .NET 9 vraagt. Komt die melding
       # terug met een ander nummer, zet dat nummer dan hier neer. Staat die Xcode niet op de machine,
       # dan valt de stap terug op de nieuwste en noemt het log alle versies die er wel staan.
+      #
+      # Dit nummer kan niet eeuwig blijven staan. Apple waarschuwt bij het uploaden (code 90725) dat
+      # vanaf april 2027 alleen nog pakketten binnenkomen die met de iOS 27-SDK zijn gebouwd, dus
+      # Xcode 27. Ruim voor die tijd moet .NET voor iOS die ondersteunen en gaat dit nummer omhoog.
       - name: De juiste Xcode kiezen
         env:
           XCODE_VERSIE: '26.5'
