@@ -4,12 +4,13 @@
       <h1>Privacy</h1>
       <p class="wz-lead">
         Wattzicht leest je energiegegevens uit om ze aan jou te laten zien. Hieronder staat kort wat we bewaren, waarom,
-        en wat je rechten zijn. Dit is een concepttekst; de definitieve versie volgt voor de lancering.
+        en wat je rechten zijn.
       </p>
 
       <h2>Wie is verantwoordelijk</h2>
       <p>
-        Wattzicht is een product van Dogantech B.V., gevestigd in Enschede. Voor de app en deze website zijn wij de
+        Wattzicht is een product van Dogantech B.V., gevestigd in Enschede en ingeschreven bij de Kamer van Koophandel
+        onder nummer 95012362. Voor de app en deze website zijn wij de
         verwerkingsverantwoordelijke. Heeft je installateur Wattzicht voor je klaargezet, dan ziet die alleen de gegevens
         van zijn eigen klanten en hebben we daar een verwerkersovereenkomst mee.
       </p>
@@ -48,10 +49,10 @@
       <h2>Je rechten</h2>
       <p>
         Je kunt je gegevens altijd inzien, laten aanpassen, meenemen of laten verwijderen. Stuur een bericht naar
-        <a href="mailto:info@laadcash.nl?subject=Wattzicht%20privacy">info@laadcash.nl</a>. Ben je het niet eens met hoe we met je gegevens omgaan, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.
+        <a href="mailto:info@wattzicht.nl?subject=Wattzicht%20privacy">info@wattzicht.nl</a>. Ben je het niet eens met hoe we met je gegevens omgaan, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.
       </p>
 
-      <p class="small">Laatst bijgewerkt: oktober 2026.</p>
+      <p class="small">Laatst bijgewerkt: 30 november 2026.</p>
     </div>
   </section>
 </template>
