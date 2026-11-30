@@ -6,12 +6,13 @@
         Deze voorwaarden gelden voor de Wattzicht-app, de website en het installateursportal. Ze zijn kort gehouden en
         in gewone taal geschreven, zodat je ook echt weet waar je ja tegen zegt.
       </p>
-      <p class="wz-meta">Versie 1.0, geldig vanaf 30 november 2026.</p>
+      <p class="wz-meta">Versie 1.0 · geldig vanaf 30 november 2026 · Dogantech B.V., KvK 95012362</p>
 
       <h2>1. Wie wij zijn</h2>
       <p>
-        Wattzicht is een product van DoganTech B.V., gevestigd in Enschede, ingeschreven bij de Kamer van Koophandel
-        onder nummer 95012362. Je bereikt ons op <a href="mailto:info@wattzicht.nl">info@wattzicht.nl</a>.
+        Wattzicht is een product van <b>Dogantech B.V.</b>, ingeschreven bij de Kamer van Koophandel onder nummer
+        <b>95012362</b>. Je bereikt ons op <a href="mailto:info@wattzicht.nl">info@wattzicht.nl</a>; op werkdagen
+        reageren we binnen één werkdag.
       </p>
 
       <h2>2. Wat Wattzicht doet</h2>
