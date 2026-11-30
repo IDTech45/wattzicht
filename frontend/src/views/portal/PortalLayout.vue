@@ -20,15 +20,23 @@ function logout() {
       </RouterLink>
 
       <div class="side__tenant">
-        <img v-if="auth.installer?.logoDataUrl" :src="auth.installer.logoDataUrl" alt="" class="side__logo" />
-        <span class="side__tenant-name">{{ auth.installer?.name ?? 'Installateur' }}</span>
+        <template v-if="auth.isAdmin">
+          <span class="side__tenant-name">Beheer</span>
+        </template>
+        <template v-else>
+          <img v-if="auth.installer?.logoDataUrl" :src="auth.installer.logoDataUrl" alt="" class="side__logo" />
+          <span class="side__tenant-name">{{ auth.installer?.name ?? 'Installateur' }}</span>
+        </template>
       </div>
 
       <nav class="side__nav" aria-label="Portal">
+        <RouterLink v-if="auth.isAdmin" :to="{ name: 'portal-admin' }" class="side__link">
+          <i class="pi pi-sliders-h" aria-hidden="true"></i> Beheer
+        </RouterLink>
         <RouterLink :to="{ name: 'portal-home' }" class="side__link">
           <i class="pi pi-home" aria-hidden="true"></i> Klanten
         </RouterLink>
-        <RouterLink :to="{ name: 'portal-branding' }" class="side__link">
+        <RouterLink v-if="!auth.isAdmin" :to="{ name: 'portal-branding' }" class="side__link">
           <i class="pi pi-palette" aria-hidden="true"></i> Jouw bedrijf
         </RouterLink>
       </nav>

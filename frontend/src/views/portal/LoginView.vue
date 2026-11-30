@@ -20,7 +20,11 @@ async function submit() {
   }
   const ok = await auth.login(email.value, password.value)
   if (ok) {
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/portal'
+    // Een beheerder hoort in het beheerscherm, niet in het klantenoverzicht van de installateur
+    // waar zijn account administratief aan hangt. Zonder deze regel landde hij op de klanten van
+    // Triple Energie en zag hij het beheer helemaal niet.
+    const start = auth.isAdmin ? '/portal/beheer' : '/portal'
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : start
     router.replace(redirect)
   }
 }
