@@ -150,6 +150,10 @@ public static class DbSeeder
         }
 
         var demoPassword = Wachtwoord(config, "Seed:DemoPassword", "Demo1234!", devFallback, logger, DemoEmail);
+        // Net als bij de beheerder: het wachtwoord van een al bestaande demo-woning volgt de
+        // instelling. Zonder dit bleef het wachtwoord staan waarmee de woning ooit is aangemaakt,
+        // en wees Seed:DemoPassword naar iets wat nergens meer op inlogde.
+        await ZetWachtwoordOpnieuwAsync(db, DemoEmail, demoPassword is null ? null : Ingesteld(config, "Seed:DemoPassword"), hasher, logger, ct);
         if (demoPassword is null)
         {
             await db.SaveChangesAsync(ct);

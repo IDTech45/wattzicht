@@ -239,6 +239,72 @@ public sealed class DbSeederTests
         Assert.False(hasher.Verify("Admin123!", admin.PasswordHash));
     }
 
+    [Fact]
+    public async Task Een_al_bestaande_demo_woning_krijgt_het_ingestelde_wachtwoord()
+    {
+        // Zo liep het mis op de server: de demo-woning was er al, en daarna wees Seed:DemoPassword
+        // naar een wachtwoord dat nergens meer op inlogde. De reviewer van Google Play kreeg dus een
+        // wachtwoord dat het niet deed.
+        var dbName = Guid.NewGuid().ToString();
+        await using (var eerst = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:Demo"] = "true",
+            ["Seed:AdminPassword"] = "beheerder-geheim",
+            ["Seed:InstallerPassword"] = "installateur-geheim",
+            ["Seed:DemoPassword"] = "het-oude-demo-wachtwoord",
+        }, dbName))
+        {
+            await DbSeeder.SeedAsync(eerst);
+        }
+
+        await using var services = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:Demo"] = "true",
+            ["Seed:AdminPassword"] = "beheerder-geheim",
+            ["Seed:InstallerPassword"] = "installateur-geheim",
+            ["Seed:DemoPassword"] = "het-nieuwe-demo-wachtwoord",
+        }, dbName);
+
+        await DbSeeder.SeedAsync(services);
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<PasswordHasher>();
+        var demo = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Email == DbSeeder.DemoEmail);
+
+        Assert.True(hasher.Verify("het-nieuwe-demo-wachtwoord", demo.PasswordHash));
+        Assert.False(hasher.Verify("het-oude-demo-wachtwoord", demo.PasswordHash));
+    }
+
+    [Fact]
+    public async Task Een_al_bestaand_installateursaccount_krijgt_het_ingestelde_wachtwoord()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        await using (var eerst = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:AdminPassword"] = "beheerder-geheim",
+            ["Seed:InstallerPassword"] = "het-oude-wachtwoord",
+        }, dbName))
+        {
+            await DbSeeder.SeedAsync(eerst);
+        }
+
+        await using var services = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:AdminPassword"] = "beheerder-geheim",
+            ["Seed:InstallerPassword"] = "het-nieuwe-wachtwoord",
+        }, dbName);
+
+        await DbSeeder.SeedAsync(services);
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<PasswordHasher>();
+        var installateur = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Email == DbSeeder.InstallerEmail);
+
+        Assert.True(hasher.Verify("het-nieuwe-wachtwoord", installateur.PasswordHash));
+    }
+
     private static ServiceProvider Bouw(string environment, Dictionary<string, string?> settings, string? dbName = null)
     {
         dbName ??= Guid.NewGuid().ToString();
