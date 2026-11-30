@@ -41,6 +41,17 @@ public static class AdminEndpoints
             .WithSummary("Alle huishoudens over alle installateurs heen; filter op installateur of zoekterm.")
             .Produces<List<AdminHouseholdDto>>();
 
+        group.MapGet("/households/{id:guid}", HouseholdDetailAsync)
+            .WithSummary("Eén huishouden: wie het is, hoe je hem bereikt, wat er hangt en wat er misgaat.")
+            .Produces<AdminHouseholdDetailDto>()
+            .Produces(StatusCodes.Status404NotFound);
+
+        group.MapPost("/households/{id:guid}/refresh", RefreshAsync)
+            .WithSummary("Leest alle apparaten van dit huishouden nu opnieuw uit (max. 1x per minuut).")
+            .Produces<InstallerActionResult>()
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status429TooManyRequests);
+
         group.MapPost("/installers/{id:guid}/approval", ApprovalAsync)
             .WithSummary("Keurt een aangemelde installateur goed, of trekt die goedkeuring in.")
             .Produces<AdminInstallerDto>()
@@ -338,6 +349,93 @@ public static class AdminEndpoints
             .ToListAsync(ct);
 
         return Results.Ok(rijen);
+    }
+
+    /// <summary>Intern zodat de test de tenantgrens kan vastleggen; de route zelf blijft achter de Admin-policy.</summary>
+    internal static async Task<IResult> HouseholdDetailAsync(
+        Guid id, AppDbContext db, TimeProvider clock, CancellationToken ct)
+    {
+        var huis = await db.Households.IgnoreQueryFilters()
+            .Where(h => h.Id == id)
+            .Select(h => new
+            {
+                h.Id, h.Name, h.City, h.PostalCode, h.Taal, h.CreatedAt, h.InstallerAccessGranted, h.Plan,
+                h.InstallerId,
+                InstallerName = h.Installer.Name,
+                InstallerEmail = h.Installer.ContactEmail,
+                InstallerPhone = h.Installer.Phone,
+            })
+            .FirstOrDefaultAsync(ct);
+        if (huis is null) return Results.NotFound();
+
+        var bewoners = await db.Users.IgnoreQueryFilters()
+            .Where(u => u.HouseholdId == id)
+            .OrderBy(u => u.CreatedAt)
+            .Select(u => new AdminBewonerDto(u.Email, u.Role.ToString(), u.EmailVerifiedAt != null, u.CreatedAt))
+            .ToListAsync(ct);
+
+        var apparaten = await db.Devices.IgnoreQueryFilters()
+            .Where(d => d.HouseholdId == id)
+            .OrderBy(d => d.Type).ThenBy(d => d.Name)
+            .Select(d => new AdminApparaatDto(
+                d.Id, d.Type.ToString(), d.Brand.ToString(), d.Name, d.ExternalId,
+                d.LastSeenAt, d.LastError, d.SturenToegestaan))
+            .ToListAsync(ct);
+
+        var meldingen = await db.Alerts.IgnoreQueryFilters()
+            .Where(a => a.Device.HouseholdId == id && a.ResolvedAt == null)
+            .OrderByDescending(a => a.Since)
+            .Select(a => new AdminMeldingDto(a.Type.ToString(), a.Message, a.Device.Name, a.Since))
+            .ToListAsync(ct);
+
+        // Hoeveel metingen er in het laatste etmaal binnenkwamen zegt meer dan "ooit gezien": een
+        // apparaat dat vanmorgen nog leverde en sindsdien stilviel, zie je alleen aan dit getal.
+        var sinds = clock.GetUtcNow() - TimeSpan.FromHours(24);
+        var metingen = await db.Readings.IgnoreQueryFilters()
+            .CountAsync(r => r.Device.HouseholdId == id && r.Timestamp >= sinds, ct);
+
+        return Results.Ok(new AdminHouseholdDetailDto(
+            huis.Id, huis.Name, huis.City, huis.PostalCode, huis.Taal, huis.CreatedAt,
+            huis.InstallerAccessGranted, huis.InstallerId, huis.InstallerName, huis.InstallerEmail,
+            huis.InstallerPhone, huis.Plan, bewoners, apparaten, meldingen,
+            apparaten.Count == 0 ? null : apparaten.Max(a => a.LastSeen), metingen));
+    }
+
+    /// <summary>Eén "nu uitlezen" per huishouden per minuut: merk-API's hebben limieten.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, DateTimeOffset> LaatsteRefresh = new();
+
+    private static async Task<IResult> RefreshAsync(
+        Guid id, AppDbContext db, PollingWorker poller, TimeProvider clock, CancellationToken ct)
+    {
+        if (!await db.Households.IgnoreQueryFilters().AnyAsync(h => h.Id == id, ct))
+        {
+            return Results.NotFound();
+        }
+
+        var now = clock.GetUtcNow();
+        var claimed = false;
+        LaatsteRefresh.AddOrUpdate(
+            id,
+            _ => { claimed = true; return now; },
+            (_, last) =>
+            {
+                if (now - last < TimeSpan.FromMinutes(1)) return last;
+                claimed = true;
+                return now;
+            });
+        if (!claimed)
+        {
+            return Results.Json(new InstallerActionResult(false, "Net al uitgelezen. Probeer het over een minuut opnieuw."),
+                statusCode: StatusCodes.Status429TooManyRequests);
+        }
+
+        // Eigen time-out i.p.v. die van het request: ook als de browser afhaakt, worden de metingen bewaard.
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        var (ok, fail) = await poller.PollHouseholdAsync(id, timeout.Token);
+        var bericht = fail == 0
+            ? $"Opnieuw uitgelezen: {ok} apparaat/apparaten ok."
+            : $"Opnieuw uitgelezen: {ok} ok, {fail} mislukt. Zie de foutmelding bij het apparaat.";
+        return Results.Ok(new InstallerActionResult(fail == 0, bericht));
     }
 
     private static async Task<IResult> AccessLogAsync(AppDbContext db, CancellationToken ct, int limit = LogLimiet)

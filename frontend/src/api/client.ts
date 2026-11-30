@@ -78,6 +78,51 @@ export interface AdminHousehold {
   createdAt: string
 }
 
+export interface AdminBewoner {
+  email: string
+  rol: string
+  emailBevestigd: boolean
+  createdAt: string
+}
+
+export interface AdminApparaat {
+  id: string
+  type: string
+  merk: string
+  naam: string
+  externalId?: string | null
+  lastSeen?: string | null
+  lastError?: string | null
+  sturenToegestaan: boolean
+}
+
+export interface AdminMelding {
+  type: string
+  bericht: string
+  apparaat: string
+  since: string
+}
+
+export interface AdminHouseholdDetail {
+  id: string
+  name: string
+  city?: string | null
+  postalCode?: string | null
+  taal: string
+  createdAt: string
+  installerAccessGranted: boolean
+  installerId: string
+  installerName: string
+  installerEmail?: string | null
+  installerPhone?: string | null
+  plan?: string | null
+  bewoners: AdminBewoner[]
+  apparaten: AdminApparaat[]
+  meldingen: AdminMelding[]
+  lastSeen?: string | null
+  metingenLaatste24Uur: number
+}
+
 export interface AdminBrand {
   brand: string
   devices: number
@@ -440,6 +485,18 @@ export function getAdminHouseholds(params: { installerId?: string; search?: stri
   if (params.search) q.set('search', params.search)
   const suffix = q.toString() ? `?${q}` : ''
   return request<AdminHousehold[]>(`/admin/households${suffix}`)
+}
+
+/** Eén klant in het beheerscherm: contact, apparaten en wat er misgaat. */
+export function getAdminHousehold(id: string): Promise<AdminHouseholdDetail> {
+  return request<AdminHouseholdDetail>(`/admin/households/${encodeURIComponent(id)}`)
+}
+
+/** Alle apparaten van deze klant nu opnieuw uitlezen. */
+export function refreshAdminHousehold(id: string): Promise<ActionResult> {
+  return request<ActionResult>(`/admin/households/${encodeURIComponent(id)}/refresh`, {
+    method: 'POST',
+  })
 }
 
 export function setInstallerApproval(id: string, approved: boolean): Promise<AdminInstaller> {

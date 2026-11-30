@@ -20,6 +20,7 @@ import InputText from 'primevue/inputtext'
 import Message from 'primevue/message'
 import Skeleton from 'primevue/skeleton'
 import Tag from 'primevue/tag'
+import Dialog from 'primevue/dialog'
 import StatTile from '@/components/StatTile.vue'
 import {
   getAdminOverview,
@@ -27,6 +28,8 @@ import {
   getAdminAccessLog,
   getAdminLeads,
   getAdminOnleesbaar,
+  getAdminHousehold,
+  refreshAdminHousehold,
   setInstallerApproval,
   type AdminInstaller,
   type AdminOverview,
@@ -34,6 +37,7 @@ import {
   type AdminAccessLogRow,
   type AdminLead,
   type AdminOnleesbaar,
+  type AdminHouseholdDetail,
 } from '@/api/client'
 import { euro, relativeTime } from '@/utils/format'
 
@@ -141,6 +145,52 @@ async function load() {
     loading.value = false
   }
 }
+// ---- Eén klant openen ------------------------------------------------------
+// De tabel liet alleen zien dát er iets haperde, nooit wat. Voor support is juist dat de vraag:
+// wie is het, hoe bereik ik hem, welk apparaat geeft welke fout. Daarom een venster boven de lijst
+// in plaats van een eigen pagina: je wilt na het bellen zo terug naar de rij eronder.
+const klant = ref<AdminHouseholdDetail | null>(null)
+const klantOpen = ref(false)
+const klantLaadt = ref(false)
+const klantFout = ref<string | null>(null)
+const uitlezen = ref(false)
+const uitleesBericht = ref<string | null>(null)
+
+async function openKlant(id: string) {
+  klantOpen.value = true
+  klantLaadt.value = true
+  klantFout.value = null
+  klant.value = null
+  uitleesBericht.value = null
+  try {
+    klant.value = await getAdminHousehold(id)
+  } catch (e) {
+    klantFout.value = e instanceof Error ? e.message : 'Laden is niet gelukt.'
+  } finally {
+    klantLaadt.value = false
+  }
+}
+
+async function nuUitlezen() {
+  const id = klant.value?.id
+  if (!id || uitlezen.value) return
+  uitlezen.value = true
+  uitleesBericht.value = null
+  try {
+    const r = await refreshAdminHousehold(id)
+    uitleesBericht.value = r.message
+    // Opnieuw ophalen: de foutmelding bij het apparaat is net bijgewerkt.
+    klant.value = await getAdminHousehold(id)
+  } catch (e) {
+    uitleesBericht.value = e instanceof Error ? e.message : 'Uitlezen is niet gelukt.'
+  } finally {
+    uitlezen.value = false
+  }
+}
+
+/** Alle mailadressen van de bewoners, voor één mailto-link. */
+const klantMail = computed(() => (klant.value?.bewoners ?? []).map((b) => b.email).join(','))
+
 onMounted(load)
 </script>
 
@@ -386,7 +436,17 @@ onMounted(load)
         Filter op bedrijf weghalen
       </button>
     </div>
-    <DataTable :value="zichtbaar" :loading="loading" data-key="id" class="admin__table" :rows="25" paginator>
+    <p class="admin__hint">Klik op een regel om de klant te openen: contact, apparaten en wat er misgaat.</p>
+    <DataTable
+      :value="zichtbaar"
+      :loading="loading"
+      data-key="id"
+      class="admin__table admin__table--klik"
+      :rows="25"
+      paginator
+      selection-mode="single"
+      @row-select="openKlant($event.data.id)"
+    >
       <Column field="name" header="Klant" sortable />
       <Column field="installerName" header="Installateur" sortable />
       <Column field="city" header="Plaats" sortable />
@@ -482,10 +542,154 @@ onMounted(load)
       <Column field="householdName" header="Klant" />
       <Column field="action" header="Actie" />
     </DataTable>
+
+    <!-- Eén klant: alles wat je nodig hebt om hem te bellen of zijn storing te duiden -->
+    <Dialog
+      v-model:visible="klantOpen"
+      modal
+      dismissable-mask
+      :header="klant?.name ?? 'Klant'"
+      class="klant"
+      :style="{ width: '46rem', maxWidth: '95vw' }"
+    >
+      <Skeleton v-if="klantLaadt" height="18rem" />
+      <Message v-else-if="klantFout" severity="error" :closable="false">{{ klantFout }}</Message>
+
+      <template v-else-if="klant">
+        <div class="klant__kop">
+          <div>
+            <p class="klant__plaats">
+              {{ [klant.postalCode, klant.city].filter(Boolean).join(' ') || 'geen adres ingevuld' }}
+            </p>
+            <p class="admin__zacht">
+              Klant van {{ klant.installerName }} · aangemeld {{ relativeTime(klant.createdAt) }} ·
+              taal {{ klant.taal }} · plan {{ klant.plan ?? 'onbekend' }}
+            </p>
+          </div>
+          <div class="klant__acties">
+            <a v-if="klantMail" class="admin__knop" :href="`mailto:${klantMail}`">Mailen</a>
+            <button type="button" class="admin__knop" :disabled="uitlezen" @click="nuUitlezen">
+              {{ uitlezen ? 'Bezig…' : 'Nu uitlezen' }}
+            </button>
+          </div>
+        </div>
+
+        <Message v-if="uitleesBericht" severity="info" :closable="false">{{ uitleesBericht }}</Message>
+
+        <div class="klant__cijfers">
+          <div><strong>{{ klant.apparaten.length }}</strong><span>apparaten</span></div>
+          <div><strong>{{ klant.metingenLaatste24Uur }}</strong><span>metingen (24 uur)</span></div>
+          <div>
+            <strong>{{ klant.lastSeen ? relativeTime(klant.lastSeen) : 'nooit' }}</strong>
+            <span>laatste data</span>
+          </div>
+          <div><strong>{{ klant.installerAccessGranted ? 'ja' : 'nee' }}</strong><span>meekijken</span></div>
+        </div>
+
+        <h3>Bewoners</h3>
+        <p v-if="!klant.bewoners.length" class="admin__zacht">Geen account aan deze woning gekoppeld.</p>
+        <ul v-else class="klant__lijst">
+          <li v-for="b in klant.bewoners" :key="b.email">
+            <a :href="`mailto:${b.email}`">{{ b.email }}</a>
+            <span class="admin__zacht">
+              · {{ b.rol }} · {{ b.emailBevestigd ? 'bevestigd' : 'nog niet bevestigd' }}
+              · sinds {{ relativeTime(b.createdAt) }}
+            </span>
+          </li>
+        </ul>
+
+        <h3>Apparaten</h3>
+        <p v-if="!klant.apparaten.length" class="admin__zacht">
+          Niets gekoppeld. Dit is een account en verder niets; hier valt te bellen.
+        </p>
+        <ul v-else class="klant__lijst">
+          <li v-for="a in klant.apparaten" :key="a.id">
+            <strong>{{ a.merk }}</strong> {{ a.naam }}
+            <span class="admin__zacht">
+              · {{ a.type }}<template v-if="a.externalId"> · {{ a.externalId }}</template>
+              · {{ a.lastSeen ? relativeTime(a.lastSeen) : 'nog nooit data' }}
+            </span>
+            <p v-if="a.lastError" class="admin__bad klant__fout">{{ a.lastError }}</p>
+          </li>
+        </ul>
+
+        <h3>Openstaande meldingen</h3>
+        <p v-if="!klant.meldingen.length" class="admin__zacht">Geen.</p>
+        <ul v-else class="klant__lijst">
+          <li v-for="(m, i) in klant.meldingen" :key="i">
+            <strong>{{ m.apparaat }}</strong> {{ m.bericht }}
+            <span class="admin__zacht">· {{ m.type }} · sinds {{ relativeTime(m.since) }}</span>
+          </li>
+        </ul>
+
+        <h3>Installateur</h3>
+        <p>
+          {{ klant.installerName }}
+          <span v-if="klant.installerEmail" class="admin__zacht">
+            · <a :href="`mailto:${klant.installerEmail}`">{{ klant.installerEmail }}</a>
+          </span>
+          <span v-if="klant.installerPhone" class="admin__zacht"> · {{ klant.installerPhone }}</span>
+        </p>
+      </template>
+    </Dialog>
   </section>
 </template>
 
 <style scoped>
+.admin__table--klik :deep(tbody tr) {
+  cursor: pointer;
+}
+.klant__kop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+.klant__plaats {
+  font-weight: 600;
+  margin: 0 0 0.15rem;
+}
+.klant__acties {
+  display: flex;
+  gap: 0.5rem;
+}
+.klant__cijfers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0.5rem;
+}
+.klant__cijfers div {
+  background: var(--wz-surface-2, rgba(0, 0, 0, 0.03));
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+}
+.klant__cijfers strong {
+  display: block;
+  font-size: 1.05rem;
+}
+.klant__cijfers span {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+.klant__lijst {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.klant__lijst li {
+  border-bottom: 1px solid var(--wz-line);
+  padding-bottom: 0.5rem;
+}
+.klant__fout {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+}
+
 .admin__link {
   background: none;
   border: 0;

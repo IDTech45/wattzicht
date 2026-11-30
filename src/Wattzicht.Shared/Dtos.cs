@@ -860,6 +860,55 @@ public sealed record AdminInstallerDto(
 /// <param name="LastSeen">Laatste geslaagde uitlezing.</param>
 /// <param name="InstallerAccessGranted">Of de bewoner de installateur laat meekijken.</param>
 /// <param name="CreatedAt">Sinds wanneer.</param>
+/// <summary>
+/// Eén huishouden zoals de beheerder het moet kunnen beoordelen: wie het is, hoe je hem bereikt,
+/// wat er hangt en wat er misgaat. De installateursversie hiervan (<see cref="InstallerHouseholdDetailDto"/>)
+/// toont opbrengst en grafieken; dit scherm is voor support, dus hier staat contact en storing voorop.
+/// </summary>
+public sealed record AdminHouseholdDetailDto(
+    Guid Id,
+    string Name,
+    string? City,
+    string? PostalCode,
+    string Taal,
+    DateTimeOffset CreatedAt,
+    bool InstallerAccessGranted,
+    Guid InstallerId,
+    string InstallerName,
+    string? InstallerEmail,
+    string? InstallerPhone,
+    string? Plan,
+    IReadOnlyList<AdminBewonerDto> Bewoners,
+    IReadOnlyList<AdminApparaatDto> Apparaten,
+    IReadOnlyList<AdminMeldingDto> Meldingen,
+    DateTimeOffset? LastSeen,
+    int MetingenLaatste24Uur);
+
+/// <summary>Een bewoner van het huishouden: hiermee bel of mail je hem.</summary>
+public sealed record AdminBewonerDto(
+    string Email,
+    string Rol,
+    bool EmailBevestigd,
+    DateTimeOffset CreatedAt);
+
+/// <summary>Een gekoppeld apparaat, met de laatste fout erbij als die er is.</summary>
+public sealed record AdminApparaatDto(
+    Guid Id,
+    string Type,
+    string Merk,
+    string Naam,
+    string? ExternalId,
+    DateTimeOffset? LastSeen,
+    string? LastError,
+    bool SturenToegestaan);
+
+/// <summary>Een openstaande melding bij een apparaat.</summary>
+public sealed record AdminMeldingDto(
+    string Type,
+    string Bericht,
+    string Apparaat,
+    DateTimeOffset Since);
+
 public sealed record AdminHouseholdDto(
     Guid Id,
     string Name,
