@@ -53,12 +53,39 @@ jobs:
       - name: MAUI iOS-workload
         run: dotnet workload install maui-ios
 
-      # Apple weigert pakketten die met een oudere SDK zijn gebouwd. De machine heeft meerdere
-      # Xcode-versies naast elkaar en de standaard loopt achter, dus kiezen we expliciet de nieuwste.
-      - name: De nieuwste Xcode kiezen
+      # De Xcode kiezen die bij het iOS-pakket hoort, niet simpelweg de nieuwste.
+      #
+      # Hier stond "pak de nieuwste", met als reden dat Apple pakketten weigert die met een oudere SDK
+      # zijn gebouwd. Dat gaat mis zodra GitHub een nieuwe Xcode op de machine zet voordat .NET hem
+      # ondersteunt. Op 30-11-2026 stopte de build op: "This version of .NET for iOS (26.5.9004)
+      # requires Xcode 26.5. The current version of Xcode is 26.6."
+      #
+      # XCODE_VERSIE hieronder is de versie die het iOS-pakket van .NET 9 vraagt. Komt die melding
+      # terug met een ander nummer, zet dat nummer dan hier neer. Staat die Xcode niet op de machine,
+      # dan valt de stap terug op de nieuwste en noemt het log alle versies die er wel staan.
+      - name: De juiste Xcode kiezen
+        env:
+          XCODE_VERSIE: '26.5'
         run: |
-          NIEUWSTE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
-          sudo xcode-select -s "$NIEUWSTE/Contents/Developer"
+          echo "Beschikbaar op deze machine:"
+          ls -d /Applications/Xcode*.app
+
+          KEUZE=""
+          for KANDIDAAT in /Applications/Xcode*.app; do
+            PLIST="$KANDIDAAT/Contents/version.plist"
+            HUIDIG=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST" 2>/dev/null || true)
+            echo "  $KANDIDAAT -> ${HUIDIG:-onbekend}"
+            case "$HUIDIG" in
+              "$XCODE_VERSIE"|"$XCODE_VERSIE".*) KEUZE="$KANDIDAAT" ;;
+            esac
+          done
+
+          if [ -z "$KEUZE" ]; then
+            KEUZE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+            echo "::warning title=Xcode $XCODE_VERSIE staat er niet::Val terug op $KEUZE. Mislukt de build op de Xcode-versie, pas dan XCODE_VERSIE in deze workflow aan."
+          fi
+
+          sudo xcode-select -s "$KEUZE/Contents/Developer"
           xcodebuild -version
 
       # Het certificaat gaat in een eigen sleutelbos en niet in de login-sleutelbos. Zo blijft er na
