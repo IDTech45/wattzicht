@@ -4,6 +4,10 @@
     <TargetFrameworks>net9.0-android;net9.0-ios</TargetFrameworks>
     <!-- CI op Linux: alleen Android bouwen (dotnet build -p:AndroidOnly=true) -->
     <TargetFrameworks Condition="'$(AndroidOnly)' == 'true'">net9.0-android</TargetFrameworks>
+    <!-- CI op macOS: alleen iOS bouwen (dotnet publish -p:IosOnly=true). De Mac van GitHub heeft
+         alleen de maui-ios-workload, en `dotnet publish -f net9.0-ios` herstelt tóch alle doelen;
+         dan stopt de build op "the following workloads must be installed: android". -->
+    <TargetFrameworks Condition="'$(IosOnly)' == 'true'">net9.0-ios</TargetFrameworks>
     <OutputType>Exe</OutputType>
     <RootNamespace>Wattzicht.App</RootNamespace>
     <UseMaui>true</UseMaui>

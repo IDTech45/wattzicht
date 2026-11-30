@@ -47,6 +47,9 @@ jobs:
         with:
           dotnet-version: '9.0.x'
 
+      # Alleen de iOS-workload. Het project noemt twee doelen (android en ios) en `-f net9.0-ios`
+      # beperkt alleen wat er gebouwd wordt, niet wat er hersteld wordt: zonder -p:IosOnly=true
+      # struikelt de build hier verderop over "the following workloads must be installed: android".
       - name: MAUI iOS-workload
         run: dotnet workload install maui-ios
 
@@ -123,6 +126,7 @@ jobs:
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: >
           dotnet publish src/Wattzicht.App/Wattzicht.App.csproj -c Release -f net9.0-ios
+          -p:IosOnly=true
           -p:ApplicationVersion=${{ github.run_number }}
           -p:RuntimeIdentifier=ios-arm64
           -p:ArchiveOnBuild=true
