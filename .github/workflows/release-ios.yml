@@ -67,6 +67,16 @@ jobs:
           CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
           PROFILE_B64: ${{ secrets.IOS_PROVISIONING_PROFILE }}
         run: |
+          # Een leeg wachtwoord geeft verderop alleen "MAC verification failed during PKCS12
+          # import (wrong password?)", en dan ga je het certificaat zitten controleren terwijl het
+          # geheim gewoon leeg is. Dat gebeurt makkelijker dan je denkt: `gh secret set` zonder
+          # invoer vraagt interactief om een waarde, en in een shell zonder toetsenbord leest hij
+          # meteen het einde van de invoer en slaat een lege string op.
+          if [ -z "$CERT_PASSWORD" ]; then
+            echo "::error title=IOS_DIST_CERT_PASSWORD is leeg::Het geheim bestaat wel maar bevat niets. Zet het met: gh secret set IOS_DIST_CERT_PASSWORD --repo IDTech45/wattzicht --body 'het wachtwoord van distributie.p12'"
+            exit 1
+          fi
+
           KEYCHAIN=$RUNNER_TEMP/build.keychain
           KEYCHAIN_PASSWORD=$(uuidgen)
           echo "$CERT_P12" | base64 --decode > $RUNNER_TEMP/dist.p12
@@ -81,6 +91,11 @@ jobs:
           rm $RUNNER_TEMP/dist.p12
 
           # Xcode en MAUI zoeken profielen alleen op deze ene plek, op naam van hun UUID.
+          if [ -z "$PROFILE_B64" ]; then
+            echo "::error title=IOS_PROVISIONING_PROFILE is leeg::MAUI ondertekent tijdens het publiceren en heeft het profiel echt nodig. Maak er een aan op developer.apple.com voor nl.wattzicht.app en zet hem erin met: base64 -w0 profiel.mobileprovision | gh secret set IOS_PROVISIONING_PROFILE --repo IDTech45/wattzicht"
+            exit 1
+          fi
+
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           echo "$PROFILE_B64" | base64 --decode > $RUNNER_TEMP/profiel.mobileprovision
           UUID=$(security cms -D -i $RUNNER_TEMP/profiel.mobileprovision \
