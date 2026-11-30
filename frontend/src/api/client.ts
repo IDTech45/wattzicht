@@ -317,10 +317,17 @@ function errorMessage(data: unknown, status: number): string {
   if (data && typeof data === 'object') {
     const d = data as Record<string, unknown>
     if (typeof d.message === 'string' && d.message) return d.message
-    if (typeof d.title === 'string' && d.title) return d.title
+    // "Forbidden" en "Unauthorized" zijn de kale titels die ASP.NET meestuurt. Die zeggen een
+    // gebruiker niets; de zin hieronder wel.
+    if (typeof d.title === 'string' && d.title && !KALE_TITELS.has(d.title)) return d.title
   }
+  if (status === 403) return 'Dit scherm hoort niet bij jouw account.'
+  if (status === 401) return 'Je bent niet (meer) ingelogd.'
   return `Fout ${status}`
 }
+
+/** Titels uit ASP.NET die we vervangen door een zin die uitlegt wat er aan de hand is. */
+const KALE_TITELS = new Set(['Forbidden', 'Unauthorized'])
 
 function safeJson(text: string): unknown {
   try {

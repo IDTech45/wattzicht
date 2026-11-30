@@ -122,6 +122,12 @@ router.beforeEach((to) => {
   if (to.meta.requiresAdmin && !auth.isAdmin) {
     return { name: 'portal-home' }
   }
+  // En andersom: de installateurspagina's vragen /installer/... op, en dat weigert de server voor
+  // een beheerder. Hij heeft immers geen eigen bedrijf. Belandde hij daar toch, dan kreeg hij een
+  // kale "Forbidden" te zien in plaats van zijn eigen scherm.
+  if (auth.isAdmin && (to.name === 'portal-home' || to.name === 'portal-branding')) {
+    return { name: 'portal-admin' }
+  }
   if (to.name === 'portal-login' && auth.isLoggedIn) {
     return { name: auth.isAdmin ? 'portal-admin' : 'portal-home' }
   }

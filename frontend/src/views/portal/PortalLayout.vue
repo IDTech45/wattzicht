@@ -14,7 +14,7 @@ function logout() {
 <template>
   <div class="portal">
     <aside class="side">
-      <RouterLink to="/portal" class="side__brand">
+      <RouterLink :to="{ name: auth.isAdmin ? 'portal-admin' : 'portal-home' }" class="side__brand">
         <img src="/wattzicht-icon.svg" alt="" width="32" height="32" />
         <span><b>Watt</b>zicht</span>
       </RouterLink>
@@ -33,7 +33,7 @@ function logout() {
         <RouterLink v-if="auth.isAdmin" :to="{ name: 'portal-admin' }" class="side__link">
           <i class="pi pi-sliders-h" aria-hidden="true"></i> Beheer
         </RouterLink>
-        <RouterLink :to="{ name: 'portal-home' }" class="side__link">
+        <RouterLink v-if="!auth.isAdmin" :to="{ name: 'portal-home' }" class="side__link">
           <i class="pi pi-home" aria-hidden="true"></i> Klanten
         </RouterLink>
         <RouterLink v-if="!auth.isAdmin" :to="{ name: 'portal-branding' }" class="side__link">
