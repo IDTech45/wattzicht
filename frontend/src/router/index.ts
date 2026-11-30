@@ -49,6 +49,14 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Privacy – Wattzicht' },
   },
   {
+    // Een B.V. die een abonnement verkoopt hoort voorwaarden te hebben, en Google vraagt er bij de
+    // handelaarsstatus om een link naar. Deze pagina bestond niet; /voorwaarden gaf de foutpagina.
+    path: '/voorwaarden',
+    name: 'voorwaarden',
+    component: () => import('@/views/VoorwaardenView.vue'),
+    meta: { title: 'Algemene voorwaarden – Wattzicht' },
+  },
+  {
     // Google eist een pagina die buiten de app bereikbaar is, voor wie de app al
     // verwijderd heeft en zijn gegevens toch kwijt wil.
     path: '/account-verwijderen',

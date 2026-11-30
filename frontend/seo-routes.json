@@ -131,6 +131,12 @@
       "description": "Wat Wattzicht met je gegevens doet, wie er kan meekijken en hoe je dat zelf aan- en uitzet."
     },
     {
+      "name": "voorwaarden",
+      "path": "/voorwaarden",
+      "title": "Algemene voorwaarden — Wattzicht",
+      "description": "De voorwaarden van Wattzicht in gewone taal: wat de app doet, wat Plus kost, hoe je opzegt en waar de cijfers vandaan komen."
+    },
+    {
       "name": "account-verwijderen",
       "path": "/account-verwijderen",
       "title": "Account verwijderen — Wattzicht",
