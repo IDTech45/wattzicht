@@ -140,6 +140,14 @@ public static class DbSeeder
             }
         }
 
+        // Het wachtwoord van een al bestaande demo-woning volgt de instelling, net als bij de
+        // beheerder, en dat moet ook gebeuren als Seed:Demo uit staat. Op productie staat die uit
+        // terwijl de demo-woning er wel is: zonder deze regel bleef het wachtwoord staan waarmee
+        // de woning ooit is aangemaakt, en wees Seed:DemoPassword naar iets wat nergens op inlogde.
+        // Dat was precies het wachtwoord dat de reviewer van Google Play meekreeg.
+        var demoPassword = Wachtwoord(config, "Seed:DemoPassword", "Demo1234!", devFallback, logger, DemoEmail);
+        await ZetWachtwoordOpnieuwAsync(db, DemoEmail, demoPassword is null ? null : Ingesteld(config, "Seed:DemoPassword"), hasher, logger, ct);
+
         if (!metDemo)
         {
             // Geen demo-woning op een echte omgeving: een installateur moet in zijn portal alleen zijn
@@ -149,11 +157,6 @@ public static class DbSeeder
             return;
         }
 
-        var demoPassword = Wachtwoord(config, "Seed:DemoPassword", "Demo1234!", devFallback, logger, DemoEmail);
-        // Net als bij de beheerder: het wachtwoord van een al bestaande demo-woning volgt de
-        // instelling. Zonder dit bleef het wachtwoord staan waarmee de woning ooit is aangemaakt,
-        // en wees Seed:DemoPassword naar iets wat nergens meer op inlogde.
-        await ZetWachtwoordOpnieuwAsync(db, DemoEmail, demoPassword is null ? null : Ingesteld(config, "Seed:DemoPassword"), hasher, logger, ct);
         if (demoPassword is null)
         {
             await db.SaveChangesAsync(ct);

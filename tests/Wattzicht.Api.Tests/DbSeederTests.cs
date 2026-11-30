@@ -277,6 +277,42 @@ public sealed class DbSeederTests
     }
 
     [Fact]
+    public async Task Een_demo_account_volgt_de_instelling_ook_als_Seed_Demo_uit_staat()
+    {
+        // De stand op productie: de demo-woning is ooit met Seed:Demo aan aangemaakt en staat er nog,
+        // maar de instelling staat inmiddels uit. Het wachtwoord moet dan nog steeds de instelling
+        // volgen, want dat is wat de reviewer van Google Play invult.
+        var dbName = Guid.NewGuid().ToString();
+        await using (var eerst = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:Demo"] = "true",
+            ["Seed:AdminPassword"] = "beheerder-geheim",
+            ["Seed:InstallerPassword"] = "installateur-geheim",
+            ["Seed:DemoPassword"] = "het-oude-demo-wachtwoord",
+        }, dbName))
+        {
+            await DbSeeder.SeedAsync(eerst);
+        }
+
+        await using var services = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:Demo"] = "false",
+            ["Seed:AdminPassword"] = "beheerder-geheim",
+            ["Seed:InstallerPassword"] = "installateur-geheim",
+            ["Seed:DemoPassword"] = "het-nieuwe-demo-wachtwoord",
+        }, dbName);
+
+        await DbSeeder.SeedAsync(services);
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var hasher = scope.ServiceProvider.GetRequiredService<PasswordHasher>();
+        var demo = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Email == DbSeeder.DemoEmail);
+
+        Assert.True(hasher.Verify("het-nieuwe-demo-wachtwoord", demo.PasswordHash));
+    }
+
+    [Fact]
     public async Task Een_al_bestaand_installateursaccount_krijgt_het_ingestelde_wachtwoord()
     {
         var dbName = Guid.NewGuid().ToString();
