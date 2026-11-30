@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Wattzicht beeldmerk">
-  <!-- Binnen de veilige zone (~66%) van een adaptive icon. Geel oog op de navy achtergrond. -->
+  <!-- Het oog met de bliksem, in de navy uit het merkbestand, op het gele vlak.
+       De schaal van 0,62 blijft: dat houdt het beeldmerk binnen de veilige zone van een Android
+       adaptive icon, dat rond of als druppel uitgesneden kan worden. Op iOS wordt hetzelfde bestand
+       in het vierkant gezet, en daar valt die marge niet op. -->
   <g transform="translate(256 256) scale(0.62) translate(-256 -256)">
-    <path d="M256 120 C 342 120, 404 194, 432 256 C 404 318, 342 392, 256 392 C 170 392, 108 318, 80 256 C 108 194, 170 120, 256 120 Z" fill="none" stroke="#F5C518" stroke-width="46" stroke-linejoin="round"/>
-    <circle cx="256" cy="256" r="100" fill="#F5C518"/>
-    <path d="M274 172 L212 274 L254 274 L238 340 L304 236 L262 236 Z" fill="#0A2540"/>
+    <path d="M256 120 C 342 120, 404 194, 432 256 C 404 318, 342 392, 256 392 C 170 392, 108 318, 80 256 C 108 194, 170 120, 256 120 Z" fill="none" stroke="#0A1630" stroke-width="46" stroke-linejoin="round"/>
+    <circle cx="256" cy="256" r="100" fill="#0A1630"/>
+    <path d="M274 172 L212 274 L254 274 L238 340 L304 236 L262 236 Z" fill="#FFE11A"/>
   </g>
 </svg>

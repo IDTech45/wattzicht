@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFrameworks>net9.0-android;net9.0-ios</TargetFrameworks>
@@ -29,10 +29,10 @@
   <ItemGroup>
     <!-- App-icoon: achtergrond + voorgrond (adaptive icon op Android).
          Navy achtergrond met geel merkteken, zoals LaadCash navy met groen doet. -->
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0A2540" />
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#FFE11A" />
 
     <!-- Splash -->
-    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A2540" BaseSize="160,160" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A1630" BaseSize="160,160" />
 
     <!-- Afbeeldingen (SVG's worden naar PNG omgezet per dichtheid) -->
     <MauiImage Include="Resources\Images\*" />
