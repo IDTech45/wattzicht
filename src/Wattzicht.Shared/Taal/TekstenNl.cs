@@ -90,6 +90,7 @@ public static class TekstenNl
         ["koppel.wachtwoord"] = "Wachtwoord",
         ["koppel.je-telefoon-praat-rechtstreeks-met"] = "Je telefoon praat rechtstreeks met de IQ Gateway in je meterkast, dus dit werkt alleen thuis op je eigen wifi. Zo kunnen we ook zien wat je van het net haalt en teruglevert; via de cloud van Enphase kan dat niet.",
         ["koppel.ip-adres-van-de-gateway"] = "IP-adres van de gateway",
+        ["koppel.zoek-mijn-laadpaal-op-wifi"] = "Zoek mijn laadpaal op wifi",
         ["koppel.zoek-mijn-gateway-op-wifi"] = "Zoek mijn gateway op wifi",
         ["koppel.token-van-je-gateway"] = "Token van je gateway",
         ["koppel.zo-kom-je-aan-dat"] = "Zo kom je aan dat token:",

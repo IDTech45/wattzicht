@@ -88,6 +88,7 @@ public static class TekstenTr
         ["koppel.wachtwoord"] = "Şifre",
         ["koppel.je-telefoon-praat-rechtstreeks-met"] = "Telefonunuz doğrudan sayaç dolabındaki IQ Gateway ile konuşur, bu yüzden bu yalnızca evde kendi wifi ağınızda çalışır. Böylece şebekeden ne çektiğinizi ve şebekeye ne verdiğinizi de görebiliriz; Enphase bulutu bunu vermiyor.",
         ["koppel.ip-adres-van-de-gateway"] = "Gateway IP adresi",
+        ["koppel.zoek-mijn-laadpaal-op-wifi"] = "Şarj istasyonumu wifi üzerinde bul",
         ["koppel.zoek-mijn-gateway-op-wifi"] = "Gateway'imi wifi ağında bul",
         ["koppel.token-van-je-gateway"] = "Gateway jetonunuz",
         ["koppel.zo-kom-je-aan-dat"] = "Bu jetonu şöyle alırsınız:",

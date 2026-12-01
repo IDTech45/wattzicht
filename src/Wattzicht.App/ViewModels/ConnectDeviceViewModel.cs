@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Wattzicht.App.Services;
@@ -304,7 +304,9 @@ public partial class ConnectDeviceViewModel : BaseViewModel
                 ? await _zoeker.ZoekEnphaseAsync()
                 : IsHomeWizard
                     ? await _zoeker.ZoekP1Async()
-                    : null;
+                    : IsPeblar
+                        ? await _zoeker.ZoekPeblarAsync()
+                        : null;
 
             if (gevonden is null)
             {

@@ -83,6 +83,7 @@ public static class TekstenEn
         ["koppel.wachtwoord"] = "Password",
         ["koppel.je-telefoon-praat-rechtstreeks-met"] = "Your phone talks directly to the IQ Gateway in your meter cupboard, so this only works at home on your own wifi. That way we can also see what you draw from the grid and feed back; the Enphase cloud does not give us that.",
         ["koppel.ip-adres-van-de-gateway"] = "IP address of the gateway",
+        ["koppel.zoek-mijn-laadpaal-op-wifi"] = "Find my charger on wifi",
         ["koppel.zoek-mijn-gateway-op-wifi"] = "Find my gateway on wifi",
         ["koppel.token-van-je-gateway"] = "Token of your gateway",
         ["koppel.zo-kom-je-aan-dat"] = "This is how you get that token:",

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:t="clr-namespace:Wattzicht.App.Services"
@@ -293,6 +293,18 @@
                                     <Entry Text="{Binding IpAddress}" Placeholder="192.168.1.42" Keyboard="Url" />
                                 </Border>
                                 <Label Text="{Binding IpAddressError}" Style="{StaticResource ErrorLabel}" IsVisible="{Binding HasIpAddressError}" />
+                                <!-- Dit adres is de hele drempel bij een Peblar. De QR op de
+                                     installatiekaart wijst naar een .local-naam die Android niet
+                                     opzoekt, en de router van de klant zit achter een wachtwoord.
+                                     De telefoon hangt aan hetzelfde netwerk en kan het zelf. -->
+                                <Button Text="{t:T koppel.zoek-mijn-laadpaal-op-wifi}"
+                                        Style="{StaticResource SecondaryButton}"
+                                        Command="{Binding ZoekApparaatCommand}"
+                                        IsEnabled="{Binding IsZoeken, Converter={StaticResource InvertedBool}}" />
+                                <Label Text="{Binding ZoekResultaat}" Style="{StaticResource SubtitleLabel}"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource Navy900}, Dark={StaticResource Accent500}}"
+                                       IsVisible="{Binding ZoekResultaat, Converter={StaticResource IsNotNullOrEmpty}}" />
                             </VerticalStackLayout>
                             <VerticalStackLayout Spacing="4">
                                 <Label Text="{t:T koppel.api-token-van-de-laadpaal}" Style="{StaticResource FieldLabel}" />

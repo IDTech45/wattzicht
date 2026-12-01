@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
@@ -107,6 +107,93 @@ public sealed class ApparaatZoeker
         }
 
         return await ZoekAsync("/api", IsP1, "P1-meter", ct);
+    }
+
+    /// <summary>
+    /// Zoekt een Peblar-laadpaal op het netwerk.
+    ///
+    /// Dit is de koppeling waar het in de praktijk op stukliep. Op 30-11-2026 kostte het bij een
+    /// klant veertig minuten om één Peblar te vinden: de QR-code op de installatiekaart wijst naar
+    /// <c>http://PBLR-0067642.local</c> en dat lost Chrome op Android niet op, de hotspot van de
+    /// paal stond uit omdat hij al op wifi zat, en de router van de klant zat achter een wachtwoord.
+    /// De paal hing al die tijd gewoon aan hetzelfde netwerk als de telefoon.
+    ///
+    /// Anders dan bij de Envoy en de P1 telt hier een 401 als gevonden. De lokale API van Peblar
+    /// staat achter een token dat de eigenaar zelf aanmaakt, dus "ik ken dit pad maar jij mag niet
+    /// naar binnen" is precies het antwoord van het apparaat dat we zoeken. Het token vult de
+    /// bewoner daarna in; dat hoort zo en nemen we hem niet uit handen.
+    /// </summary>
+    public async Task<Gevonden?> ZoekPeblarAsync(CancellationToken ct = default)
+    {
+        const string pad = "/api/v1/system";
+        var subnet = EigenSubnet();
+        if (subnet is null) return null;
+
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        Gevonden? gevonden = null;
+
+        for (var begin = 1; begin <= 254 && gevonden is null && !stop.IsCancellationRequested; begin += Tegelijk)
+        {
+            var blok = Enumerable.Range(begin, Math.Min(Tegelijk, 255 - begin))
+                .Select(async n =>
+                {
+                    var adres = $"{subnet}.{n}";
+                    return await IsPeblarAsync(adres, pad, stop.Token) ? adres : null;
+                })
+                .ToList();
+
+            foreach (var treffer in await Task.WhenAll(blok))
+            {
+                if (treffer is not null)
+                {
+                    gevonden = new Gevonden(treffer, "Peblar");
+                    break;
+                }
+            }
+        }
+
+        await stop.CancelAsync();
+        return gevonden;
+    }
+
+    /// <summary>Of er op dit adres iets zit dat het Peblar-pad kent, met of zonder token.</summary>
+    private static async Task<bool> IsPeblarAsync(string adres, string pad, CancellationToken ct)
+    {
+        using var handler = new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator,
+        };
+        using var client = new HttpClient(handler) { Timeout = Geduld };
+
+        foreach (var schema in new[] { "http", "https" })
+        {
+            try
+            {
+                using var antwoord = await client.GetAsync($"{schema}://{adres}{pad}", ct);
+
+                // Het token ontbreekt nog: dat is het apparaat, niet een vergissing.
+                if (antwoord.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+                {
+                    return true;
+                }
+
+                if (!antwoord.IsSuccessStatusCode) continue;
+
+                var inhoud = await antwoord.Content.ReadAsStringAsync(ct);
+                if (inhoud.Contains("peblar", StringComparison.OrdinalIgnoreCase)
+                    || inhoud.Contains("PBLR", StringComparison.OrdinalIgnoreCase)
+                    || inhoud.Contains("SerialNumber", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            catch (Exception)
+            {
+                // Niets daar. Dat is het normale geval bij 253 van de 254.
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
