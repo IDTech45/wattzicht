@@ -239,6 +239,7 @@ public static class AuthEndpoints
         TokenService tokens,
         SubscriptionWriter subscriptions,
         Emailbevestiging bevestiging,
+        IAanmeldMelding aanmeldmelding,
         TimeProvider clock,
         CancellationToken ct)
     {
@@ -356,6 +357,12 @@ public static class AuthEndpoints
         // een mailserver die even niet bereikbaar is zou de slechtste ruil zijn.
         await bevestiging.VerstuurAsync(user, BasisUrl(http), http.Taal(), ct);
 
+        // En de beheerder laten weten dat er iemand binnen is. Zie AanmeldMelding: zonder dit komen
+        // aanmeldingen binnen zonder dat iemand het merkt.
+        await aanmeldmelding.MeldAsync(user, household, installer,
+            string.IsNullOrWhiteSpace(request.InstallerSlug) ? "het aanmeldformulier"
+                : $"de code van {installer.Name}", ct);
+
         var (token, expires) = tokens.CreateToken(user);
         return Results.Created("/me", new AuthResponse(token, expires, HouseholdQueries.ToDto(household), HouseholdQueries.ToDto(installer)));
     }
@@ -380,6 +387,7 @@ public static class AuthEndpoints
         ExternalAuthService extern_,
         AppDbContext db,
         TokenService tokens,
+        IAanmeldMelding aanmeldmelding,
         ILoggerFactory logs,
         TimeProvider clock,
         CancellationToken ct)
@@ -482,6 +490,11 @@ public static class AuthEndpoints
         db.Households.Add(woning);
         db.Users.Add(nieuw);
         await db.SaveChangesAsync(ct);
+
+        // Ook deze route maakt een account aan, dus ook hier een melding. Dit is precies de weg
+        // waarlangs iemand met "doorgaan met Google" binnenkomt zonder ooit een formulier te zien.
+        await aanmeldmelding.MeldAsync(nieuw, woning, installer,
+            $"doorgaan met {request.Provider}", ct);
 
         var (token, tot) = tokens.CreateToken(nieuw);
         return Results.Created("/me", new AuthResponse(token, tot,
