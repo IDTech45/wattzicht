@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Wattzicht gebruikt alleen HTTPS en geen eigen cryptografie, en dat valt onder de
+	     standaarduitzondering op de Amerikaanse exportregels voor versleuteling. Zonder deze regel
+	     blijft elke build in TestFlight op "Missing Compliance" staan en kan niemand testen, ook de
+	     eigen testers niet. Bij LaadCash staat dezelfde regel, om dezelfde reden. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleDisplayName</key>
 	<string>Wattzicht</string>
 	<key>CFBundleDevelopmentRegion</key>
