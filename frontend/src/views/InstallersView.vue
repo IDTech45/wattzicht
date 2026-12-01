@@ -117,7 +117,9 @@ const vragen = [
         </div>
       </div>
       <div class="top__phone">
-        <PhonePreview />
+        <!-- "Jouw bedrijf" en niet onze eigen naam: dit is de pagina waar een installateur moet
+             zien dat zijn merk erin komt, niet het onze. -->
+        <PhonePreview name="Jouw bedrijf" />
         <p class="top__caption">Wattzicht bij een klant, met jouw bedrijf erin.</p>
       </div>
     </div>
