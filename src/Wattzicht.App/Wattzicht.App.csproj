@@ -33,7 +33,7 @@
   <ItemGroup>
     <!-- App-icoon: achtergrond + voorgrond (adaptive icon op Android).
          Navy achtergrond met geel merkteken, zoals LaadCash navy met groen doet. -->
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#FFE11A" />
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0F172A" />
 
     <!-- Splash -->
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A1630" BaseSize="160,160" />

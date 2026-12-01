@@ -1,7 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Wattzicht">
-  <!-- Huisstijl: geel vlak (de zon), lacivert oog met zon en bliksem. Dikke lijn en grote iris: scherp tot 16 px. -->
-  <rect width="512" height="512" rx="112" fill="#FFE11A"/>
-  <path d="M256 120 C 342 120, 404 194, 432 256 C 404 318, 342 392, 256 392 C 170 392, 108 318, 80 256 C 108 194, 170 120, 256 120 Z" fill="none" stroke="#0A1630" stroke-width="46" stroke-linejoin="round"/>
-  <circle cx="256" cy="256" r="100" fill="#0A1630"/>
-  <path d="M274 172 L212 274 L254 274 L238 340 L304 236 L262 236 Z" fill="#FFE11A"/>
+  <!-- Huisstijl: navy vlak (night), wit oog met een gele iris en de bliksem erin.
+       Dit stond op geel met een navy oog, precies omgekeerd aan wattzicht-icon.png en aan wat er op
+       de telefoon stond. Twee bestanden die niemand naast elkaar legt lopen vanzelf uit elkaar; nu
+       is dit de bron en komt het winkel-icoon er met scripts/maak-store-icoon.py uit. -->
+  <defs>
+    <linearGradient id="iris" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD166"/>
+      <stop offset="1" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0F172A"/>
+  <path d="M256 120 C 342 120, 404 194, 432 256 C 404 318, 342 392, 256 392 C 170 392, 108 318, 80 256 C 108 194, 170 120, 256 120 Z" fill="none" stroke="#FFFFFF" stroke-width="46" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="100" fill="url(#iris)"/>
+  <path d="M274 172 L212 274 L254 274 L238 340 L304 236 L262 236 Z" fill="#0F172A"/>
 </svg>

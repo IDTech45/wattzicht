@@ -1,7 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- De achtergrond van het app-icoon: het gele vlak uit brand/wattzicht-icon.svg.
-       Dit stond op navy #0A2540 met een geel beeldmerk erop, precies omgekeerd aan het merkbestand,
-       en met twee kleurcodes die in de huisstijl nergens voorkomen. Op een telefoon zag je daardoor
-       een ander logo dan op de site. -->
-  <rect width="512" height="512" fill="#FFE11A"/>
+  <!-- De achtergrond van het app-icoon: het navy vlak uit de huisstijl (night, #0F172A).
+       Op een Android adaptive icon wordt alleen deze kleur uitgesneden tot rond of druppel; het
+       beeldmerk zelf zit in appiconfg.svg. iOS zet hetzelfde vlak in het vierkant.
+
+       Dit stond een tijd op geel met een navy oog erop. Dat kwam uit brand/wattzicht-icon.svg, maar
+       dat bestand liep niet gelijk met brand/wattzicht-icon.png, en de telefoon liet het icoon zien
+       dat hier staat. Navy met een geel oog is wat er op het toestel stond en wat het moet blijven. -->
+  <rect width="512" height="512" fill="#0F172A"/>
 </svg>
