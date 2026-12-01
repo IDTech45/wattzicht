@@ -345,7 +345,7 @@ onMounted(load)
       <!-- Wat er te factureren valt en waar werk ligt -->
       <div class="admin__tiles">
         <StatTile
-          label="Per maand te factureren"
+          label="Installateurs betalen ons"
           :value="euro(overview.monthlyRevenueEur)"
           :hint="`${overview.billableHouseholds} boven de eerste ${overview.freeHouseholdsPerInstaller} gratis, ${euro(overview.pricePerHouseholdEur)} per klant`"
         />
@@ -589,7 +589,7 @@ onMounted(load)
             {{ data.lastDataAt ? relativeTime(data.lastDataAt) : 'nog nooit' }}
           </template>
         </Column>
-        <Column header="Per maand" sortable field="monthlyRevenueEur">
+        <Column header="Betaalt ons p/m" sortable field="monthlyRevenueEur">
           <template #body="{ data }">
             {{ euro(data.monthlyRevenueEur) }}
             <span v-if="data.billableHouseholds === 0" class="admin__zacht">(nog gratis)</span>
@@ -612,7 +612,11 @@ onMounted(load)
           </template>
         </Column>
       </DataTable>
-      <p class="admin__hint">Klik op een bedrijf om de klantenlijst hieronder te filteren.</p>
+      <p class="admin__hint">
+        Klik op een bedrijf om de klantenlijst hieronder te filteren. De bedragen zijn wat de
+        installateur aan ons betaalt, twee euro per actieve klant boven de eerste vijftig gratis.
+        Een installateur verdient niets aan Wattzicht.
+      </p>
     </template>
 
     <!-- Klanten -->

@@ -340,7 +340,7 @@ public static class AuthEndpoints
         await db.SaveChangesAsync(ct);
 
         // Kwam hij binnen met de code van zijn installateur, dan regelt die installateur zijn Plus.
-        // Bij een gratis installateur (Triple Energie) is dat twaalf maanden; bij een betalende loopt
+        // Bij een gratis installateur is dat twaalf maanden; bij een betalende loopt
         // het door zolang hij klant is. Zonder code gebeurt er niets: dan is hij gewoon gratis, en
         // krijgt hij zijn proefperiode zodra hij zijn eerste apparaat koppelt.
         if (!string.IsNullOrWhiteSpace(request.InstallerSlug))
@@ -447,8 +447,14 @@ public static class AuthEndpoints
                 HouseholdQueries.ToDto(bestaand.Installer)));
         }
 
-        var installer = await db.Installers.FirstOrDefaultAsync(i => i.Slug == DbSeeder.TripleEnergieSlug, ct)
-                        ?? await db.Installers.OrderBy(i => i.CreatedAt).FirstOrDefaultAsync(ct);
+        // Wie via Google of Apple binnenkomt heeft geen code van een installateur ingevuld, dus hoort
+        // hij bij de woning-zonder-installateur. Hier stond de eerste de beste echte installateur,
+        // en dat is precies hoe op 21-11-2026 alle 144 woningen op naam van één bedrijf stonden dat
+        // de meesten nooit gezien hadden. Voor het gewone aanmelden was dat al rechtgezet; deze
+        // route viel er nog op terug. Zie SysteemInstallateur.
+        var installerId = await SysteemInstallateur.EnsureAsync(db, clock, ct);
+        var installer = await db.Installers.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(i => i.Id == installerId, ct);
         if (installer is null)
         {
             return Results.Problem(title: "Er is nog geen installateur ingesteld.",

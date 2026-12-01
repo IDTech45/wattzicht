@@ -32,7 +32,7 @@ public sealed class DbSeederTests
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         // De installateur zelf mag er wel staan: dat is geen inlog, alleen een rij met naam en logo.
-        Assert.True(await db.Installers.IgnoreQueryFilters().AnyAsync(i => i.Id == DbSeeder.TripleEnergieId));
+        Assert.True(await db.Installers.IgnoreQueryFilters().AnyAsync(i => i.Id == DbSeeder.VoorbeeldInstallateurId));
         Assert.Empty(await db.Users.IgnoreQueryFilters().ToListAsync());
     }
 
@@ -339,6 +339,61 @@ public sealed class DbSeederTests
         var installateur = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Email == DbSeeder.InstallerEmail);
 
         Assert.True(hasher.Verify("het-nieuwe-wachtwoord", installateur.PasswordHash));
+    }
+
+    /// <summary>
+    /// De voorbeeldinstallateur heette tot 01-12-2026 "Triple Energie": een bestaand bedrijf, met
+    /// hun logo van hun eigen site en een adres op hun eigen domein, terwijl er niets getekend was.
+    /// Op de servers die al draaien staat die rij er nog, en die moet bij de eerste start opgeruimd
+    /// worden. De sleutel blijft dezelfde, anders raakt de demo-woning eronder los.
+    /// </summary>
+    [Fact]
+    public async Task Een_oude_rij_met_een_echte_bedrijfsnaam_wordt_hernoemd()
+    {
+        var dbNaam = Guid.NewGuid().ToString();
+        await using (var eerder = Bouw("Production", new Dictionary<string, string?>(), dbNaam))
+        {
+            var db = eerder.GetRequiredService<AppDbContext>();
+            db.Installers.Add(new Installer
+            {
+                Id = DbSeeder.VoorbeeldInstallateurId,
+                Name = "Triple Energie",
+                Slug = "triple-energie",
+                LogoUrl = "https://www.triple-energie.nl/logo.png",
+                QuoteUrl = "https://www.triple-energie.nl/offerte",
+                ContactEmail = "info@triple-energie.nl",
+                City = "Enschede",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await using var services = Bouw("Production", new Dictionary<string, string?>(), dbNaam);
+        await DbSeeder.SeedAsync(services);
+
+        using var scope = services.CreateScope();
+        var na = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Installers
+            .IgnoreQueryFilters()
+            .SingleAsync(i => i.Id == DbSeeder.VoorbeeldInstallateurId);
+
+        Assert.Equal(DbSeeder.VoorbeeldInstallateurNaam, na.Name);
+        Assert.Equal(DbSeeder.VoorbeeldInstallateurSlug, na.Slug);
+
+        // Logo, offertelink en adres wijzen allemaal naar hun domein. Blijft daar iets van staan,
+        // dan staat hun merk nog steeds in de app van een bewoner.
+        Assert.Null(na.LogoUrl);
+        Assert.Null(na.QuoteUrl);
+        Assert.Null(na.ContactEmail);
+    }
+
+    /// <summary>
+    /// En het account om mee te oefenen hoort op ons eigen domein te staan, niet op dat van een
+    /// bedrijf dat er niets mee te maken heeft.
+    /// </summary>
+    [Fact]
+    public void Het_installateursaccount_staat_op_ons_eigen_domein()
+    {
+        Assert.EndsWith("@wattzicht.nl", DbSeeder.InstallerEmail);
     }
 
     private static ServiceProvider Bouw(string environment, Dictionary<string, string?> settings, string? dbName = null)

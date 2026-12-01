@@ -1,6 +1,6 @@
 # Wattzicht – architectuur (v0.1)
 
-Eén app voor zonnepanelen, thuisbatterij en laadpaal van verschillende merken. White-label voor installateurs; eerste klant Triple Energie (Enschede). Zelfde opzet als LaadCash: .NET-backend in `src/`, Vue 3 + PrimeVue in `frontend/`, Docker Compose + Dokploy op de Leaseweb-VPS.
+Eén app voor zonnepanelen, thuisbatterij en laadpaal van verschillende merken. White-label voor installateurs; nog geen getekende installateur. Zelfde opzet als LaadCash: .NET-backend in `src/`, Vue 3 + PrimeVue in `frontend/`, Docker Compose + Dokploy op de Leaseweb-VPS.
 
 ```
 wattzicht/

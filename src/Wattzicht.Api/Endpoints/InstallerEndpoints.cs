@@ -345,7 +345,7 @@ public static partial class InstallerEndpoints
 
     /// <summary>
     /// Het maandoverzicht. Alleen tonen, niet factureren: er is nog geen betaalpartij voor bedrijven,
-    /// en zolang Triple Energie de enige installateur is valt er ook niets te innen.
+    /// en zolang iedereen op gratis staat valt er ook niets te innen.
     ///
     /// Actief = een huishouden met een lopend abonnement waarvoor déze installateur de bron is. Een
     /// klant die zelf in de store betaalt telt dus niet mee, want dan betaalt hij al zelf; per woning

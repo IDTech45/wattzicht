@@ -11,7 +11,7 @@ public static class SubscriptionSource
     /// <summary>Zeven dagen Plus bij de eerste koppeling, één keer per woning, zonder betaalgegevens.</summary>
     public const string Trial = "trial";
 
-    /// <summary>De installateur betaalt (of geeft het gratis weg, zoals Triple Energie).</summary>
+    /// <summary>De installateur betaalt, of geeft het gratis weg.</summary>
     public const string Installer = "installer";
 
     /// <summary>De bewoner betaalt via Apple In-App Purchase.</summary>

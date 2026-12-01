@@ -5,8 +5,17 @@ using Wattzicht.Shared;
 namespace Wattzicht.Api.Data;
 
 /// <summary>
-/// Zet de basisdata klaar: installateur "Triple Energie" en een installateursaccount. Idempotent:
-/// bestaande rijen worden niet overschreven.
+/// Zet de basisdata klaar: een voorbeeldinstallateur en een installateursaccount. Idempotent:
+/// bestaande rijen worden niet overschreven, op de identiteit van die voorbeeldinstallateur na.
+///
+/// Dat voorbeeld heette tot 01-12-2026 "Triple Energie", met hun echte naam, hun plaats, hun
+/// logo van hun eigen site en een adres op hun eigen domein. Dat is een bestaand bedrijf dat
+/// niets getekend heeft. Het stond daardoor niet alleen in onze database maar ook op de
+/// installateurspagina van de site, en in november kwam elke woning zonder installateurscode
+/// bij hen terecht: 144 stuks van mensen die hen nooit gezien hadden.
+///
+/// Nu staat er een naam waar niemand in kan trappen. De rij houdt zijn oude sleutel, zodat de
+/// demo-woning en het beheeraccount die eraan hangen blijven werken en er geen wees ontstaat.
 ///
 /// Wachtwoorden komen uit configuratie (<c>Seed:AdminPassword</c>, <c>Seed:InstallerPassword</c>,
 /// <c>Seed:DemoPassword</c>) en het adres van de beheerder uit <c>Seed:AdminAccount</c>. Buiten
@@ -21,12 +30,22 @@ namespace Wattzicht.Api.Data;
 /// </summary>
 public static class DbSeeder
 {
-    public static readonly Guid TripleEnergieId = new("11111111-1111-4111-8111-111111111111");
+    /// <summary>
+    /// De voorbeeldinstallateur. Dezelfde sleutel als vroeger met opzet: op productie hangt hier
+    /// de demo-woning aan, en die moet blijven werken voor de beoordelaars van de appwinkels.
+    /// </summary>
+    public static readonly Guid VoorbeeldInstallateurId = new("11111111-1111-4111-8111-111111111111");
     public static readonly Guid DemoHouseholdId = new("22222222-2222-4222-8222-222222222222");
 
-    public const string TripleEnergieSlug = "triple-energie";
+    public const string VoorbeeldInstallateurSlug = "voorbeeld";
+    public const string VoorbeeldInstallateurNaam = "Voorbeeld Installatietechniek";
     public const string DemoEmail = "demo@wattzicht.nl";
-    public const string InstallerEmail = "installateur@triple-energie.nl";
+
+    /// <summary>
+    /// Het installateursaccount om mee te oefenen. Op ons eigen domein: een adres op het domein
+    /// van een echt bedrijf hoort niet in onze seed te staan.
+    /// </summary>
+    public const string InstallerEmail = "installateur@wattzicht.nl";
 
     /// <summary>
     /// Het beheeraccount van Wattzicht zelf als er niets is ingesteld. Een ander adres kies je met
@@ -41,8 +60,6 @@ public static class DbSeeder
     /// </summary>
     private static readonly string[] BekendeWachtwoorden = ["Admin123!", "Installateur123!", "Demo1234!"];
 
-    /// <summary>Logo van Triple Energie (van hun eigen site) tot ze er zelf een uploaden in het portal.</summary>
-    public const string TripleEnergieLogoUrl = "https://www.triple-energie.nl/wp-content/uploads/2025/04/Triple-energie-logo-768x351.png";
 
     public static async Task SeedAsync(IServiceProvider services, CancellationToken ct = default)
     {
@@ -60,31 +77,41 @@ public static class DbSeeder
         var devFallback = env.IsDevelopment();
         var metDemo = config.GetValue("Seed:Demo", devFallback);
 
-        var installer = await db.Installers.FirstOrDefaultAsync(i => i.Id == TripleEnergieId, ct);
+        var installer = await db.Installers.FirstOrDefaultAsync(i => i.Id == VoorbeeldInstallateurId, ct);
         if (installer is null)
         {
             installer = new Installer
             {
-                Id = TripleEnergieId,
-                Name = "Triple Energie",
-                Slug = TripleEnergieSlug,
+                Id = VoorbeeldInstallateurId,
+                Name = VoorbeeldInstallateurNaam,
+                Slug = VoorbeeldInstallateurSlug,
                 PrimaryColor = "#0F172A",
                 AccentColor = "#F59E0B",
-                QuoteUrl = "https://www.triple-energie.nl/offerte",
-                LogoUrl = TripleEnergieLogoUrl,
-                ContactEmail = "info@triple-energie.nl",
+                // Geen offertelink en geen logo: die horen bij een bedrijf dat echt bestaat.
                 City = "Enschede",
-                // De eerste installateur hoeft niet goedgekeurd te worden; die afspraak staat al.
                 ApprovedAt = now,
                 CreatedAt = now
             };
             db.Installers.Add(installer);
             await db.SaveChangesAsync(ct); // installer eerst, zodat FK's van users/households kloppen
-            logger.LogInformation("Installateur Triple Energie aangemaakt");
+            logger.LogInformation("Voorbeeldinstallateur aangemaakt");
+        }
+        else if (installer.Slug != VoorbeeldInstallateurSlug)
+        {
+            // De enige plek waar deze seeder een bestaande rij wel overschrijft. Op de servers waar
+            // hier nog Triple Energie staat moet die naam, dat logo en die offertelink weg, en dat
+            // kan niet wachten tot iemand er met de hand bij gaat.
+            installer.Name = VoorbeeldInstallateurNaam;
+            installer.Slug = VoorbeeldInstallateurSlug;
+            installer.LogoUrl = null;
+            installer.QuoteUrl = null;
+            installer.ContactEmail = null;
+            installer.ApprovedAt ??= installer.CreatedAt;
+            await db.SaveChangesAsync(ct);
+            logger.LogInformation("Voorbeeldinstallateur hernoemd; de oude naam en het oude logo zijn weg.");
         }
         else
         {
-            if (string.IsNullOrEmpty(installer.LogoUrl)) installer.LogoUrl = TripleEnergieLogoUrl;
             installer.ApprovedAt ??= installer.CreatedAt;
             await db.SaveChangesAsync(ct);
         }
@@ -111,9 +138,9 @@ public static class DbSeeder
             }
         }
 
-        // Beheerder van Wattzicht zelf. Hij hangt administratief aan Triple Energie omdat elke
-        // gebruiker een installateur nodig heeft, maar zijn rol bepaalt wat hij ziet: alles, dwars
-        // door de tenantgrens heen. Zie AdminEndpoints.
+        // Beheerder van Wattzicht zelf. Hij hangt aan de installateur die Wattzicht zelf is, omdat
+        // elke gebruiker er een nodig heeft; zijn rol bepaalt wat hij ziet: alles, dwars door de
+        // tenantgrens heen. Zie AdminEndpoints en SysteemInstallateur.
         // Het adres van de beheerder mag je zelf kiezen; zonder instelling blijft het admin@wattzicht.nl.
         var adminEmail = (Ingesteld(config, "Seed:AdminAccount") ?? AdminEmail).Trim().ToLowerInvariant();
         var adminPassword = Wachtwoord(config, "Seed:AdminPassword", "Admin123!", devFallback, logger, adminEmail);
