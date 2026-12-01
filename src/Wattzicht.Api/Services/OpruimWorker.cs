@@ -13,6 +13,7 @@ namespace Wattzicht.Api.Services;
 public sealed class OpruimWorker(
     IServiceScopeFactory scopeFactory,
     TimeProvider clock,
+    Taakhartslag hartslag,
     ILogger<OpruimWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -32,6 +33,7 @@ public sealed class OpruimWorker(
             try
             {
                 await RunAsync(stoppingToken);
+                hartslag.Klaar("opruimen");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -40,6 +42,7 @@ public sealed class OpruimWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Opruimen mislukt");
+                hartslag.Mislukt("opruimen", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

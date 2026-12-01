@@ -13,6 +13,7 @@ public sealed class WeatherWorker(
     IWeatherProvider weather,
     TimeProvider clock,
     IConfiguration configuration,
+    Taakhartslag hartslag,
     ILogger<WeatherWorker> logger) : BackgroundService
 {
     /// <summary>Midden van Nederland (Utrecht/Amersfoort) als er geen plaats bekend is.</summary>
@@ -41,6 +42,7 @@ public sealed class WeatherWorker(
             try
             {
                 await RunAsync(stoppingToken);
+                hartslag.Klaar("weer");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -49,6 +51,7 @@ public sealed class WeatherWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Weerdata bijwerken mislukt");
+                hartslag.Mislukt("weer", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

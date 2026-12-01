@@ -16,6 +16,7 @@ public sealed class SubscriptionWorker(
     IServiceScopeFactory scopeFactory,
     TimeProvider clock,
     IConfiguration configuration,
+    Taakhartslag hartslag,
     ILogger<SubscriptionWorker> logger) : BackgroundService
 {
     /// <summary>Hoeveel dagen vóór het einde van de proefperiode we waarschuwen.</summary>
@@ -52,6 +53,7 @@ public sealed class SubscriptionWorker(
             try
             {
                 await RunAsync(stoppingToken);
+                hartslag.Klaar("abonnement");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -60,6 +62,7 @@ public sealed class SubscriptionWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Abonnementencontrole mislukt");
+                hartslag.Mislukt("abonnement", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

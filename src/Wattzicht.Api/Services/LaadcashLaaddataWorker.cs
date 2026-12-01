@@ -15,6 +15,7 @@ namespace Wattzicht.Api.Services;
 public sealed class LaadcashLaaddataWorker(
     IServiceScopeFactory scopeFactory,
     TimeProvider clock,
+    Taakhartslag hartslag,
     ILogger<LaadcashLaaddataWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -35,6 +36,7 @@ public sealed class LaadcashLaaddataWorker(
             {
                 var dagen = await RondeAsync(stoppingToken);
                 if (dagen > 0) logger.LogInformation("{Aantal} dag(en) laaddata opgehaald bij LaadCash", dagen);
+                hartslag.Klaar("laadcash-laaddata");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -43,6 +45,7 @@ public sealed class LaadcashLaaddataWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Laaddata bij LaadCash ophalen mislukt");
+                hartslag.Mislukt("laadcash-laaddata", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

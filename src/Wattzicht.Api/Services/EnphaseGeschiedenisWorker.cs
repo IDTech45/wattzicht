@@ -24,6 +24,7 @@ namespace Wattzicht.Api.Services;
 public sealed class EnphaseGeschiedenisWorker(
     IServiceScopeFactory scopeFactory,
     TimeProvider clock,
+    Taakhartslag hartslag,
     ILogger<EnphaseGeschiedenisWorker> logger) : BackgroundService
 {
     /// <summary>Zo ver kijken we terug. Verder heeft niemand iets aan, en het is zo opgehaald.</summary>
@@ -83,6 +84,7 @@ public sealed class EnphaseGeschiedenisWorker(
                 {
                     logger.LogInformation("{Aantal} dag(en) opwek opgehaald bij Enphase", dagen);
                 }
+                hartslag.Klaar("enphase-geschiedenis");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -91,6 +93,7 @@ public sealed class EnphaseGeschiedenisWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Geschiedenis bij Enphase ophalen mislukt");
+                hartslag.Mislukt("enphase-geschiedenis", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

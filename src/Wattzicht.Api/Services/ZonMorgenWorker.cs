@@ -24,6 +24,7 @@ public sealed class ZonMorgenWorker(
     IWeatherProvider weather,
     TimeProvider clock,
     IConfiguration configuration,
+    Taakhartslag hartslag,
     ILogger<ZonMorgenWorker> logger) : BackgroundService
 {
     /// <summary>Elk half uur kijken; de ronde zelf gaat alleen door in het uur van acht.</summary>
@@ -52,6 +53,7 @@ public sealed class ZonMorgenWorker(
             try
             {
                 await RunAsync(stoppingToken);
+                hartslag.Klaar("zonmorgen");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -60,6 +62,7 @@ public sealed class ZonMorgenWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Melding over de zon van morgen: ronde mislukt");
+                hartslag.Mislukt("zonmorgen", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

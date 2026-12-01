@@ -18,6 +18,7 @@ public sealed class LaadcashPromoWorker(
     IServiceScopeFactory scopeFactory,
     TimeProvider clock,
     IConfiguration configuration,
+    Taakhartslag hartslag,
     ILogger<LaadcashPromoWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -43,6 +44,7 @@ public sealed class LaadcashPromoWorker(
             try
             {
                 await RunAsync(stoppingToken);
+                hartslag.Klaar("laadcash-promo");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -51,6 +53,7 @@ public sealed class LaadcashPromoWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "LaadCash-herinneringen mislukt");
+                hartslag.Mislukt("laadcash-promo", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

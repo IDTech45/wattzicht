@@ -21,6 +21,7 @@ public sealed class MaandberichtWorker(
     IServiceScopeFactory scopeFactory,
     TimeProvider clock,
     IConfiguration configuration,
+    Taakhartslag hartslag,
     ILogger<MaandberichtWorker> logger) : BackgroundService
 {
     /// <summary>Elk uur kijken of het moment daar is; het bericht gaat maar één keer uit.</summary>
@@ -58,6 +59,7 @@ public sealed class MaandberichtWorker(
             try
             {
                 await RunAsync(stoppingToken);
+                hartslag.Klaar("maandbericht");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -66,6 +68,7 @@ public sealed class MaandberichtWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Maandbericht: ronde mislukt");
+                hartslag.Mislukt("maandbericht", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

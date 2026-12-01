@@ -23,6 +23,7 @@ public sealed class LaadsessieWorker(
     IWeatherProvider weather,
     TimeProvider clock,
     IConfiguration configuration,
+    Taakhartslag hartslag,
     ILogger<LaadsessieWorker> logger) : BackgroundService
 {
     /// <summary>Elk kwartier is genoeg: een beurt is pas af als de paal een kwartier stilstaat.</summary>
@@ -54,6 +55,7 @@ public sealed class LaadsessieWorker(
             try
             {
                 await RunAsync(stoppingToken);
+                hartslag.Klaar("laadsessie");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -62,6 +64,7 @@ public sealed class LaadsessieWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Ronde berichten na een laadbeurt mislukt");
+                hartslag.Mislukt("laadsessie", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

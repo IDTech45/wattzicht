@@ -143,6 +143,27 @@ export interface AdminLead {
   isCustomer: boolean
 }
 
+/**
+ * De systeemstatus bovenaan het beheerpaneel.
+ *
+ * `geheel` is de slechtste rij, zodat het blok de juiste kleur heeft voordat je het openklapt.
+ */
+export interface Systeemstatus {
+  geheel: 'ok' | 'warn' | 'bad' | 'unknown'
+  gecontroleerdUtc: string
+  rijen: StatusRegel[]
+}
+
+export interface StatusRegel {
+  sleutel: string
+  label: string
+  groep: string
+  staat: 'ok' | 'warn' | 'bad' | 'unknown'
+  detail: string
+  laatsteUtc: string | null
+  wat: string
+}
+
 export interface AdminOverview {
   installers: number
   households: number
@@ -502,6 +523,10 @@ export function getMyDevices(): Promise<DeviceSummary[]> {
 
 export function getAdminOverview(): Promise<AdminOverview> {
   return request<AdminOverview>('/admin/overview')
+}
+
+export function getAdminStatus(): Promise<Systeemstatus> {
+  return request<Systeemstatus>('/admin/status')
 }
 
 export function getAdminHouseholds(params: { installerId?: string; search?: string } = {}): Promise<AdminHousehold[]> {

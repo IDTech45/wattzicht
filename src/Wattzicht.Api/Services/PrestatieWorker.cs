@@ -20,6 +20,7 @@ public sealed class PrestatieWorker(
     IServiceScopeFactory scopeFactory,
     TimeProvider clock,
     IConfiguration configuration,
+    Taakhartslag hartslag,
     ILogger<PrestatieWorker> logger) : BackgroundService
 {
     /// <summary>Eens per zes uur kijken is ruim genoeg; dit verandert over dagen, niet over uren.</summary>
@@ -55,6 +56,7 @@ public sealed class PrestatieWorker(
             try
             {
                 await RunAsync(stoppingToken);
+                hartslag.Klaar("prestatie");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -63,6 +65,7 @@ public sealed class PrestatieWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Prestatiemeldingen: ronde mislukt");
+                hartslag.Mislukt("prestatie", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

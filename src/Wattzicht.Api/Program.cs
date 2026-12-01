@@ -119,6 +119,7 @@ builder.Services.AddSingleton<ExternalAuthService>();
 builder.Services.AddSingleton<IMailVerzender, SmtpMailVerzender>();
 builder.Services.AddScoped<Emailbevestiging>();
 builder.Services.AddScoped<IAanmeldMelding, AanmeldMelding>();
+builder.Services.AddScoped<Systeemstatus>();
 builder.Services.AddScoped<Wachtwoordherstel>();
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -149,6 +150,8 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<PollingWorker>());
 // Hartslag van de uitleesronde, plus een wachter die alarm slaat als die stilvalt. Los van de ronde
 // zelf: een proces dat zichzelf bewaakt meldt niets meer zodra het niet meer start.
 builder.Services.AddSingleton<Hartslag>();
+// En dezelfde hartslag voor alle andere achtergrondtaken, zodat ook daar stilte opvalt.
+builder.Services.AddSingleton<Taakhartslag>();
 builder.Services.AddHttpClient(RondeWachter.HttpClientName, client =>
 {
     client.Timeout = TimeSpan.FromSeconds(10);

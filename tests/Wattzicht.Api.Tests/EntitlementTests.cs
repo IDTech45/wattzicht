@@ -307,7 +307,8 @@ public sealed class EntitlementTests
         new(db, _klok, NullLogger<SubscriptionWriter>.Instance);
 
     private SubscriptionWorker Worker(AppDbContext db) =>
-        new(new EenScope(db), _klok, new ConfigurationBuilder().Build(), NullLogger<SubscriptionWorker>.Instance);
+        new(new EenScope(db), _klok, new ConfigurationBuilder().Build(), new Taakhartslag(_klok),
+            NullLogger<SubscriptionWorker>.Instance);
 
     /// <summary>Een scope-fabriek die altijd dezelfde in-memory database teruggeeft.</summary>
     private sealed class EenScope(AppDbContext db) : IServiceScopeFactory, IServiceScope, IServiceProvider

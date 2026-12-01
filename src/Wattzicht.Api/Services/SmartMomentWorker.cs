@@ -21,6 +21,7 @@ public sealed class SmartMomentWorker(
     IWeatherProvider weather,
     TimeProvider clock,
     IConfiguration configuration,
+    Taakhartslag hartslag,
     ILogger<SmartMomentWorker> logger) : BackgroundService
 {
     /// <summary>Hoe vaak we kijken. Een kwartier is fijn genoeg voor een melding drie kwartier vooruit.</summary>
@@ -53,6 +54,7 @@ public sealed class SmartMomentWorker(
             try
             {
                 await RunAsync(stoppingToken);
+                hartslag.Klaar("slimmoment");
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -61,6 +63,7 @@ public sealed class SmartMomentWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Ronde laadmoment-meldingen mislukt");
+                hartslag.Mislukt("slimmoment", ex.Message);
             }
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));

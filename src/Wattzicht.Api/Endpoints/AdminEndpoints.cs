@@ -33,6 +33,10 @@ public static class AdminEndpoints
             .WithSummary("Cijfers over alle installateurs samen, plus per installateur.")
             .Produces<AdminOverviewDto>();
 
+        group.MapGet("/status", StatusAsync)
+            .WithSummary("Draait elke achtergrondtaak nog, doen de koppelingen het, gaat de post eruit.")
+            .Produces<SysteemstatusDto>();
+
         group.MapGet("/installers", InstallersAsync)
             .WithSummary("Alle installateurs met hun aantallen klanten, apparaten en omzet.")
             .Produces<List<AdminInstallerDto>>();
@@ -76,6 +80,9 @@ public static class AdminEndpoints
 
         return app;
     }
+
+    private static async Task<IResult> StatusAsync(Systeemstatus status, CancellationToken ct) =>
+        Results.Ok(await status.LeesAsync(ct));
 
     private static async Task<IResult> OverviewAsync(
         AppDbContext db, IConfiguration config, ConnectorRegistry registry, TimeProvider clock, CancellationToken ct)

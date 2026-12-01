@@ -13,7 +13,7 @@
  * Bewust één pagina met blokken en geen rij tabbladen: zolang er een handvol installateurs is, is
  * scrollen sneller dan klikken.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import InputText from 'primevue/inputtext'
@@ -24,6 +24,7 @@ import Dialog from 'primevue/dialog'
 import StatTile from '@/components/StatTile.vue'
 import {
   getAdminOverview,
+  getAdminStatus,
   getAdminHouseholds,
   getAdminAccessLog,
   getAdminLeads,
@@ -33,6 +34,7 @@ import {
   setInstallerApproval,
   type AdminInstaller,
   type AdminOverview,
+  type Systeemstatus,
   type AdminHousehold,
   type AdminAccessLogRow,
   type AdminLead,
@@ -123,6 +125,50 @@ function statusVan(h: AdminHousehold) {
   return { tekst: 'in orde', ernst: 'ok' as const }
 }
 
+// ---- Systeemstatus ---------------------------------------------------------
+// Dit blok staat bovenaan omdat een achtergrondtaak die omvalt zich nooit meldt. Een fout komt nog
+// in het logboek, maar stilte niet, en bij Wattzicht is stilte een gat in iemands grafiek dat niet
+// meer terugkomt. Apart ophalen van de rest: dit ververst zichzelf elke vijf minuten, en een trage
+// statuscontrole mag de cijfers eronder niet ophouden.
+const status = ref<Systeemstatus | null>(null)
+const statusOpen = ref(true)
+
+/** Rijen gegroepeerd onder hun kopje, in de volgorde waarin de server ze stuurt. */
+const statusGroepen = computed(() => {
+  const rijen = status.value?.rijen ?? []
+  const namen: string[] = []
+  for (const r of rijen) if (!namen.includes(r.groep)) namen.push(r.groep)
+  return namen.map((naam) => ({ naam, rijen: rijen.filter((r) => r.groep === naam) }))
+})
+
+/** Wat er dichtgeklapt op de balk staat, zodat je niet hoeft te openen om te weten of het goed is. */
+const statusSamenvatting = computed(() => {
+  const rijen = status.value?.rijen ?? []
+  if (!rijen.length) return 'wordt opgehaald'
+  const rood = rijen.filter((r) => r.staat === 'bad').length
+  const oranje = rijen.filter((r) => r.staat === 'warn' || r.staat === 'unknown').length
+  if (rood) return `${rood} storing${rood === 1 ? '' : 'en'}${oranje ? `, ${oranje} let op` : ''}`
+  if (oranje) return `${oranje} let op, verder groen`
+  return `alles groen (${rijen.length})`
+})
+
+const statusStip = computed(() =>
+  status.value?.geheel === 'bad' ? '🔴' : status.value?.geheel === 'ok' ? '🟢' : '🟠',
+)
+
+async function laadStatus() {
+  status.value = await getAdminStatus()
+}
+
+let statusTimer: number | undefined
+onMounted(() => {
+  laadStatus().catch(() => {})
+  statusTimer = window.setInterval(() => laadStatus().catch(() => {}), 5 * 60 * 1000)
+})
+onBeforeUnmount(() => {
+  if (statusTimer) window.clearInterval(statusTimer)
+})
+
 async function load() {
   loading.value = true
   error.value = null
@@ -202,6 +248,41 @@ onMounted(load)
     </header>
 
     <Message v-if="error" severity="error" :closable="false">{{ error }}</Message>
+
+    <!--
+      Systeemstatus. Bewust het eerste blok en bewust buiten de v-if op `loading`: of de boel nog
+      draait is de vraag die je als eerste stelt, ook als de cijfers eronder nog aan het laden zijn.
+    -->
+    <section v-if="status" class="stat" :class="`stat--${status.geheel}`">
+      <button class="stat__head" type="button" @click="statusOpen = !statusOpen">
+        <span class="stat__caret">{{ statusOpen ? '▾' : '▸' }}</span>
+        <b>{{ statusStip }} Systeemstatus</b>
+        <span class="stat__chip">{{ statusSamenvatting }}</span>
+        <span class="stat__when">gecontroleerd {{ relativeTime(status.gecontroleerdUtc) }}</span>
+      </button>
+      <div v-show="statusOpen" class="stat__body">
+        <div v-for="g in statusGroepen" :key="g.naam" class="stat__groep">
+          <div class="stat__groep-titel">{{ g.naam }}</div>
+          <div class="stat__grid">
+            <div
+              v-for="r in g.rijen"
+              :key="r.sleutel"
+              class="stat__rij"
+              :class="`stat__rij--${r.staat}`"
+              :title="r.wat"
+            >
+              <span class="stat__stip"></span>
+              <span class="stat__label">{{ r.label }}</span>
+              <span class="stat__detail">{{ r.detail }}</span>
+            </div>
+          </div>
+        </div>
+        <p class="stat__voet">
+          Groen draait zoals het hoort. Oranje vraagt aandacht maar houdt niets tegen. Rood betekent
+          dat er nu geen data binnenkomt.
+        </p>
+      </div>
+    </section>
 
     <div v-if="loading" class="admin__tiles">
       <Skeleton v-for="n in 6" :key="n" height="88px" />
@@ -832,12 +913,125 @@ onMounted(load)
   font-size: 0.86rem;
 }
 
+/* ---- Systeemstatus -------------------------------------------------------
+   Drie kleuren met een vaste betekenis: groen draait, oranje vraagt aandacht, rood betekent geen
+   data. De kleur zit op de rand van het blok en op de stip per rij, niet op de achtergrond: een
+   blok met een rode vulling leest als een foutmelding, en dit is een overzicht. */
+.stat {
+  border: 1px solid var(--wz-border, rgba(0, 0, 0, 0.12));
+  border-left-width: 4px;
+  border-radius: 12px;
+  margin-bottom: 1.25rem;
+  background: var(--wz-surface, transparent);
+}
+.stat--ok {
+  border-left-color: #16a34a;
+}
+.stat--warn,
+.stat--unknown {
+  border-left-color: #f59e0b;
+}
+.stat--bad {
+  border-left-color: #dc2626;
+}
+.stat__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.stat__caret {
+  opacity: 0.6;
+}
+.stat__chip {
+  font-size: 0.8rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--wz-surface-2, rgba(0, 0, 0, 0.06));
+}
+.stat__when {
+  margin-left: auto;
+  font-size: 0.78rem;
+  opacity: 0.6;
+}
+.stat__body {
+  padding: 0 0.9rem 0.8rem;
+}
+.stat__groep-titel {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.6;
+  margin: 0.5rem 0 0.35rem;
+}
+.stat__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 0.3rem 1.25rem;
+}
+.stat__rij {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.22rem 0;
+  font-size: 0.86rem;
+}
+.stat__stip {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.stat__rij--ok .stat__stip {
+  background: #16a34a;
+}
+.stat__rij--warn .stat__stip,
+.stat__rij--unknown .stat__stip {
+  background: #f59e0b;
+}
+.stat__rij--bad .stat__stip {
+  background: #dc2626;
+}
+.stat__label {
+  flex: none;
+  font-weight: 600;
+}
+.stat__detail {
+  opacity: 0.75;
+}
+/* Een rode rij mag opvallen zonder dat de rest schreeuwt. */
+.stat__rij--bad .stat__detail {
+  opacity: 1;
+  color: #dc2626;
+}
+.stat__voet {
+  margin: 0.8rem 0 0;
+  font-size: 0.78rem;
+  opacity: 0.6;
+}
+
 /* Op een telefoon is een brede tabel onleesbaar; laat hem scrollen in plaats van de pagina
    zijwaarts te laten uitrekken. */
 @media (max-width: 760px) {
   .admin__table {
     display: block;
     overflow-x: auto;
+  }
+  .stat__rij {
+    flex-wrap: wrap;
+  }
+  .stat__when {
+    margin-left: 0;
+    flex-basis: 100%;
   }
 }
 </style>

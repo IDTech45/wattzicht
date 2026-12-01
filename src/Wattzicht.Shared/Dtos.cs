@@ -1249,3 +1249,34 @@ public sealed record WeerDto(
 /// <param name="TotUur">Einduur in Nederlandse tijd; het blok loopt tot het begin van dit uur.</param>
 /// <param name="VerwachtKwh">Wat de panelen in dat blok naar verwachting maken.</param>
 public sealed record ZonBlokDto(int VanUur, int TotUur, double VerwachtKwh);
+
+/// <summary>
+/// De systeemstatus bovenaan het beheerpaneel (GET /admin/status).
+/// </summary>
+/// <param name="Geheel">
+/// De slechtste rij: ok, warn of bad. Hiermee kleurt het hele blok, zodat je het aan de buitenkant
+/// al ziet zonder het open te klappen.
+/// </param>
+/// <param name="GecontroleerdUtc">Wanneer dit opgehaald is. De rijen zijn een momentopname.</param>
+/// <param name="Rijen">Alle controles, in de volgorde waarin ze getoond horen te worden.</param>
+public sealed record SysteemstatusDto(
+    string Geheel,
+    DateTimeOffset GecontroleerdUtc,
+    IReadOnlyList<StatusRegelDto> Rijen);
+
+/// <summary>Eén controle in de systeemstatus.</summary>
+/// <param name="Sleutel">Vaste naam, zodat de frontend rijen kan herkennen tussen twee ophalingen.</param>
+/// <param name="Label">Wat er in de rij staat.</param>
+/// <param name="Groep">Kopje waaronder deze rij hoort, bijvoorbeeld Achtergrondtaken.</param>
+/// <param name="Staat">ok, warn, bad of unknown.</param>
+/// <param name="Detail">Wat er aan de hand is, in gewone woorden.</param>
+/// <param name="LaatsteUtc">Wanneer dit onderdeel voor het laatst iets deed; null als dat niet bekend is.</param>
+/// <param name="Wat">Wat dit onderdeel doet. Staat als tooltip in de admin.</param>
+public sealed record StatusRegelDto(
+    string Sleutel,
+    string Label,
+    string Groep,
+    string Staat,
+    string Detail,
+    DateTimeOffset? LaatsteUtc,
+    string Wat);
