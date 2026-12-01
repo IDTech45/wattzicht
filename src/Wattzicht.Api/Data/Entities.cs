@@ -552,6 +552,67 @@ public sealed class Lead
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+/// <summary>
+/// Iets wat een bewoner of installateur beter vindt kunnen, of wat hem opviel.
+///
+/// Dit is met opzet iets anders dan een <see cref="Alert"/> of een storingsmelding. Die gaan over
+/// iets dat kapot is; dit gaat over iets dat werkt maar beter kan, en dat hoor je alleen als je het
+/// vraagt. Zonder eigen plek verdwijnt zulke feedback in een mailtje aan info@ of, vaker, nergens.
+///
+/// <see cref="Scherm"/>, <see cref="AppVersie"/> en <see cref="Platform"/> worden automatisch
+/// meegestuurd. Dat is het verschil tussen "de grafiek klopt niet" en een opmerking waar je
+/// werkelijk iets mee kunt: zonder scherm en versie is de helft van de feedback niet na te lopen.
+/// </summary>
+public sealed class Feedback
+{
+    public Guid Id { get; set; }
+
+    /// <summary>De woning van de afzender. Null bij iemand die niet is ingelogd.</summary>
+    public Guid? HouseholdId { get; set; }
+    public Household? Household { get; set; }
+
+    /// <summary>De afzender. Null als het account inmiddels weg is; de tekst blijft dan staan.</summary>
+    public Guid? UserId { get; set; }
+
+    /// <summary>Waar hij ons op kan bereiken. Leeg = hij wil geen antwoord.</summary>
+    public string? Email { get; set; }
+
+    public FeedbackSoort Soort { get; set; }
+
+    /// <summary>Wat hij schreef.</summary>
+    public string Tekst { get; set; } = string.Empty;
+
+    /// <summary>Vanaf welk scherm het verstuurd is, bijvoorbeeld "vandaag" of "panelen".</summary>
+    public string? Scherm { get; set; }
+
+    /// <summary>De versie van de app of de site, zodat een melding bij een versie te plaatsen is.</summary>
+    public string? AppVersie { get; set; }
+
+    /// <summary>android, ios of web.</summary>
+    public string? Platform { get; set; }
+
+    /// <summary>De taal waarin hij het schreef; handig voor wie terugmailt.</summary>
+    public string Taal { get; set; } = "nl";
+
+    public FeedbackStatus Status { get; set; } = FeedbackStatus.Nieuw;
+
+    /// <summary>Notitie voor onszelf. Komt nooit bij de afzender terecht.</summary>
+    public string? Notitie { get; set; }
+
+    public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>Wanneer de status voor het laatst veranderde.</summary>
+    public DateTimeOffset? BehandeldAt { get; set; }
+
+    /// <summary>
+    /// Of de afzender al weet dat er iets mee gebeurd is.
+    ///
+    /// Dit veld is de reden dat mensen een tweede keer iets opschrijven. Feedback die in een put
+    /// valt krijg je één keer; wie hoort dat zijn punt is opgepakt, meldt het volgende ook.
+    /// </summary>
+    public DateTimeOffset? TeruggekoppeldAt { get; set; }
+}
+
 /// <summary>Storing of melding op een apparaat.</summary>
 public sealed class Alert
 {

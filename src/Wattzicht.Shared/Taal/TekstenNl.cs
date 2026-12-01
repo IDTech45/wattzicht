@@ -845,5 +845,37 @@ public static class TekstenNl
         ["account.mail-verstuurd"] = "We hebben de bevestigingsmail verstuurd. Kijk ook even in je ongewenste post.",
         ["account.even-wachten"] = "Er is net een mail verstuurd. Wacht een paar minuten voordat je het opnieuw probeert.",
 
+        // ---- feedback ----
+        // Hier kan iemand kwijt wat er beter kan. De vraag staat bewust open en niet als
+        // sterrenoordeel: vijf sterren zeggen niets over wat je moet veranderen.
+        ["feedback.menu"] = "Wat kan er beter?",
+        ["feedback.titel"] = "Wat kan er beter?",
+        ["feedback.uitleg"] = "Dit leest Wattzicht zelf, niet een helpdesk. Hoe concreter, hoe eerder er iets mee gebeurt.",
+        ["feedback.soort"] = "Waar gaat het over",
+        ["feedback.soort.beter"] = "Dit kan beter",
+        ["feedback.soort.fout"] = "Dit klopt niet",
+        ["feedback.soort.idee"] = "Dit mis ik",
+        ["feedback.soort.goed"] = "Dit bevalt juist",
+        ["feedback.tekst"] = "Je opmerking",
+        ["feedback.tekst-plaats"] = "Bijvoorbeeld: op het scherm van vandaag zie ik niet wat de batterij doet.",
+        ["feedback.wil-antwoord"] = "Ik wil hier bericht over",
+        ["feedback.wil-antwoord-uitleg"] = "Je krijgt een mail zodra je punt is opgepakt of af is.",
+        ["feedback.versturen"] = "Versturen",
+        ["feedback.verstuurd"] = "Dank je. Het staat erbij, met het scherm waar je vandaan kwam.",
+        ["feedback.te-kort"] = "Schrijf er even iets bij, anders is er niets mee te beginnen.",
+        ["feedback.mislukt"] = "Versturen is niet gelukt. Probeer het zo nog eens.",
+        // De eenmalige vraag. Een keer, en daarna nooit meer: een app die blijft vragen wordt
+        // weggeklikt zonder lezen, en dan is ook de vraag die er wel toe doet onzichtbaar.
+        ["feedback.vraag.titel"] = "Valt er iets op?",
+        ["feedback.vraag.tekst"] = "Je gebruikt Wattzicht nu een week. Is er iets wat beter kan? Een zin helpt al.",
+        ["feedback.vraag.ja"] = "Ja, ik zeg het",
+        ["feedback.vraag.nee"] = "Nu niet",
+        ["mail.feedback.opgepakt.onderwerp"] = "We zijn met je punt bezig",
+        ["mail.feedback.opgepakt.tekst"] = "Hoi,\n\nJe schreef ons dit:\n\n{0}\n\nWe hebben het opgepakt. Zodra het in de app zit, krijg je nog bericht.\n\nWattzicht",
+        ["mail.feedback.gedaan.onderwerp"] = "Je punt zit in de app",
+        ["mail.feedback.gedaan.tekst"] = "Hoi,\n\nJe schreef ons dit:\n\n{0}\n\nDat is aangepast en zit in de nieuwste versie. Werkt het niet zoals je bedoelde, laat het dan weer weten.\n\nWattzicht",
+        ["mail.feedback.nietgedaan.onderwerp"] = "Over je punt",
+        ["mail.feedback.nietgedaan.tekst"] = "Hoi,\n\nJe schreef ons dit:\n\n{0}\n\nWe gaan dit niet aanpassen. Niet omdat het geen goed punt is, maar omdat het nu niet past. Bedenk je iets anders, dan horen we het graag.\n\nWattzicht",
+
     }.ToFrozenDictionary();
 }

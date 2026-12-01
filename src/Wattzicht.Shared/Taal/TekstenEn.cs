@@ -834,5 +834,33 @@ public static class TekstenEn
         ["account.mail-verstuurd"] = "We have sent the confirmation email. Do check your junk folder as well.",
         ["account.even-wachten"] = "An email was just sent. Wait a few minutes before trying again.",
 
+        // ---- feedback ----
+        ["feedback.menu"] = "What could be better?",
+        ["feedback.titel"] = "What could be better?",
+        ["feedback.uitleg"] = "This goes to Wattzicht itself, not to a helpdesk. The more specific you are, the sooner something happens with it.",
+        ["feedback.soort"] = "What it is about",
+        ["feedback.soort.beter"] = "This could be better",
+        ["feedback.soort.fout"] = "This is wrong",
+        ["feedback.soort.idee"] = "This is missing",
+        ["feedback.soort.goed"] = "This works well for me",
+        ["feedback.tekst"] = "Your note",
+        ["feedback.tekst-plaats"] = "For example: on today's screen I cannot see what the battery is doing.",
+        ["feedback.wil-antwoord"] = "Let me know what happens with this",
+        ["feedback.wil-antwoord-uitleg"] = "You get an email once your point is picked up or finished.",
+        ["feedback.versturen"] = "Send",
+        ["feedback.verstuurd"] = "Thank you. It is on the list, along with the screen you came from.",
+        ["feedback.te-kort"] = "Add a line or two, otherwise there is nothing to go on.",
+        ["feedback.mislukt"] = "Sending did not work. Try again in a moment.",
+        ["feedback.vraag.titel"] = "Anything you noticed?",
+        ["feedback.vraag.tekst"] = "You have been using Wattzicht for a week. Is there anything that could be better? One sentence helps.",
+        ["feedback.vraag.ja"] = "Yes, let me say it",
+        ["feedback.vraag.nee"] = "Not now",
+        ["mail.feedback.opgepakt.onderwerp"] = "We are working on your point",
+        ["mail.feedback.opgepakt.tekst"] = "Hi,\n\nYou wrote to us:\n\n{0}\n\nWe have picked it up. You will hear from us again once it is in the app.\n\nWattzicht",
+        ["mail.feedback.gedaan.onderwerp"] = "Your point is in the app",
+        ["mail.feedback.gedaan.tekst"] = "Hi,\n\nYou wrote to us:\n\n{0}\n\nThat has been changed and is in the latest version. If it does not work the way you meant it, do let us know.\n\nWattzicht",
+        ["mail.feedback.nietgedaan.onderwerp"] = "About your point",
+        ["mail.feedback.nietgedaan.tekst"] = "Hi,\n\nYou wrote to us:\n\n{0}\n\nWe are not going to change this. Not because it is a bad point, but because it does not fit right now. If something else comes to mind, we would like to hear it.\n\nWattzicht",
+
     }.ToFrozenDictionary();
 }

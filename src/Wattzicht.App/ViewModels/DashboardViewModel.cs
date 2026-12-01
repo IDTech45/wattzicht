@@ -214,6 +214,38 @@ public partial class DashboardViewModel : BaseViewModel
     /// <summary>Bij uitloggen hoort de vorige bewoner niet in het geheugen te blijven staan.</summary>
     public static void VergeetVoorraad() => _gedeeld = null;
 
+    /// <summary>
+    /// De eenmalige vraag of er iets beter kan. Zie <see cref="FeedbackVraag"/>: hij komt pas na een
+    /// week, staat in het scherm in plaats van eroverheen, en verdwijnt na één antwoord voorgoed.
+    ///
+    /// Alleen bij iemand met apparaten. Wie nog niets gekoppeld heeft, heeft de app nog niet gezien
+    /// en kan er dus ook niets zinnigs over zeggen.
+    /// </summary>
+    [ObservableProperty] private bool _toonFeedbackVraag;
+
+    public string FeedbackVraagTitel => Taal.T("feedback.vraag.titel");
+    public string FeedbackVraagTekst => Taal.T("feedback.vraag.tekst");
+    public string FeedbackVraagJaTekst => Taal.T("feedback.vraag.ja");
+    public string FeedbackVraagNeeTekst => Taal.T("feedback.vraag.nee");
+
+    [RelayCommand]
+    private Task FeedbackVraagJaAsync()
+    {
+        ToonFeedbackVraag = false;
+        return Shell.Current.GoToAsync($"{nameof(Pages.FeedbackPage)}?scherm=vandaag");
+    }
+
+    /// <summary>
+    /// "Nu niet" is hier definitief. Een app die het over een week opnieuw vraagt wordt weggetikt
+    /// zonder lezen, en daarna ook de melding die er wel toe doet.
+    /// </summary>
+    [RelayCommand]
+    private void FeedbackVraagNee()
+    {
+        ToonFeedbackVraag = false;
+        FeedbackVraag.Beantwoord();
+    }
+
     [RelayCommand]
     public Task LoadAsync() => LoadAsync(vers: false);
 
@@ -250,6 +282,8 @@ public partial class DashboardViewModel : BaseViewModel
             }
 
             await RestAsync();
+
+            ToonFeedbackVraag = HasDevices && FeedbackVraag.MagVragen(DateTimeOffset.UtcNow);
         }, _auth);
 
         IsRefreshing = false;

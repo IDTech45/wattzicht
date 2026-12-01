@@ -138,6 +138,25 @@
                         </Border>
 
                         <!--
+                            De eenmalige vraag of er iets beter kan. Een kaart in het scherm en geen
+                            venster eroverheen: wie de app net opent om iets op te zoeken is niet
+                            bezig met ons, en iets moeten wegklikken is hoe je mensen een app laat
+                            mijden. Na één antwoord komt hij nooit meer terug.
+                        -->
+                        <Border Style="{StaticResource Card}" IsVisible="{Binding ToonFeedbackVraag}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="{Binding FeedbackVraagTitel}" Style="{StaticResource CardTitle}" />
+                                <Label Text="{Binding FeedbackVraagTekst}" Style="{StaticResource SubtitleLabel}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <Button Text="{Binding FeedbackVraagJaTekst}" Style="{StaticResource SecondaryButton}"
+                                            Command="{Binding FeedbackVraagJaCommand}" />
+                                    <Button Grid.Column="1" Text="{Binding FeedbackVraagNeeTekst}" Style="{StaticResource LinkButton}"
+                                            Command="{Binding FeedbackVraagNeeCommand}" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!--
                             Het weer. Staat boven de energiecijfers en niet onderaan: alles op dit
                             scherm gaat over zon, en zonder het weer ernaast kan niemand zien of een
                             matige dag aan de panelen lag of aan de bewolking. Geen plaats bij de

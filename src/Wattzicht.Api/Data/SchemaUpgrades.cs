@@ -237,6 +237,28 @@ public static class SchemaUpgrades
         // mail kunnen krijgen, en wie bestaat mag niet buitengesloten of opgeruimd raken door een
         // eis die pas daarna is bedacht.
         """UPDATE users SET "EmailVerifiedAt" = "CreatedAt" WHERE "EmailVerifiedAt" IS NULL""",
+        // 2026-12: wat bewoners en installateurs beter vinden kunnen.
+        """
+        CREATE TABLE IF NOT EXISTS feedback (
+            "Id" uuid NOT NULL PRIMARY KEY,
+            "HouseholdId" uuid NULL REFERENCES households ("Id") ON DELETE SET NULL,
+            "UserId" uuid NULL,
+            "Email" character varying(320) NULL,
+            "Soort" integer NOT NULL DEFAULT 0,
+            "Tekst" character varying(4000) NOT NULL,
+            "Scherm" character varying(60) NULL,
+            "AppVersie" character varying(40) NULL,
+            "Platform" character varying(20) NULL,
+            "Taal" character varying(5) NOT NULL DEFAULT 'nl',
+            "Status" integer NOT NULL DEFAULT 0,
+            "Notitie" character varying(4000) NULL,
+            "CreatedAt" timestamp with time zone NOT NULL,
+            "BehandeldAt" timestamp with time zone NULL,
+            "TeruggekoppeldAt" timestamp with time zone NULL
+        )
+        """,
+        """CREATE INDEX IF NOT EXISTS ix_feedback_created ON feedback ("CreatedAt")""",
+        """CREATE INDEX IF NOT EXISTS ix_feedback_status ON feedback ("Status")""",
     ];
 
     public static async Task ApplyAsync(AppDbContext db, CancellationToken ct = default)

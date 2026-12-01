@@ -839,5 +839,33 @@ public static class TekstenTr
         ["account.mail-verstuurd"] = "Onay e-postasını gönderdik. Gereksiz posta klasörünüze de bakın.",
         ["account.even-wachten"] = "Az önce bir e-posta gönderildi. Tekrar denemeden önce birkaç dakika bekleyin.",
 
+        // ---- feedback ----
+        ["feedback.menu"] = "Daha iyi ne olabilir?",
+        ["feedback.titel"] = "Daha iyi ne olabilir?",
+        ["feedback.uitleg"] = "Bunu bir yardım masası değil, doğrudan Wattzicht okuyor. Ne kadar somut yazarsanız, o kadar çabuk bir şey yapılır.",
+        ["feedback.soort"] = "Konu nedir",
+        ["feedback.soort.beter"] = "Bu daha iyi olabilir",
+        ["feedback.soort.fout"] = "Bu doğru değil",
+        ["feedback.soort.idee"] = "Bu eksik",
+        ["feedback.soort.goed"] = "Bu bana iyi geliyor",
+        ["feedback.tekst"] = "Notunuz",
+        ["feedback.tekst-plaats"] = "Örneğin: bugün ekranında pilin ne yaptığını göremiyorum.",
+        ["feedback.wil-antwoord"] = "Bu konuda haber almak istiyorum",
+        ["feedback.wil-antwoord-uitleg"] = "Notunuz ele alındığında veya tamamlandığında e-posta alırsınız.",
+        ["feedback.versturen"] = "Gönder",
+        ["feedback.verstuurd"] = "Teşekkürler. Geldiğiniz ekranla birlikte listeye eklendi.",
+        ["feedback.te-kort"] = "Birkaç kelime ekleyin, yoksa üzerine gidilecek bir şey olmuyor.",
+        ["feedback.mislukt"] = "Gönderilemedi. Birazdan tekrar deneyin.",
+        ["feedback.vraag.titel"] = "Dikkatinizi çeken bir şey var mı?",
+        ["feedback.vraag.tekst"] = "Bir haftadır Wattzicht kullanıyorsunuz. Daha iyi olabilecek bir şey var mı? Tek cümle bile yeter.",
+        ["feedback.vraag.ja"] = "Evet, söyleyeyim",
+        ["feedback.vraag.nee"] = "Şimdi değil",
+        ["mail.feedback.opgepakt.onderwerp"] = "Notunuz üzerinde çalışıyoruz",
+        ["mail.feedback.opgepakt.tekst"] = "Merhaba,\n\nBize şunu yazmıştınız:\n\n{0}\n\nBunu ele aldık. Uygulamaya girdiğinde tekrar haber vereceğiz.\n\nWattzicht",
+        ["mail.feedback.gedaan.onderwerp"] = "Notunuz uygulamada",
+        ["mail.feedback.gedaan.tekst"] = "Merhaba,\n\nBize şunu yazmıştınız:\n\n{0}\n\nBu değiştirildi ve en son sürümde yer alıyor. Düşündüğünüz gibi çalışmıyorsa lütfen yine haber verin.\n\nWattzicht",
+        ["mail.feedback.nietgedaan.onderwerp"] = "Notunuz hakkında",
+        ["mail.feedback.nietgedaan.tekst"] = "Merhaba,\n\nBize şunu yazmıştınız:\n\n{0}\n\nBunu değiştirmeyeceğiz. Kötü bir fikir olduğu için değil, şu an uygun olmadığı için. Aklınıza başka bir şey gelirse memnuniyetle dinleriz.\n\nWattzicht",
+
     }.ToFrozenDictionary();
 }

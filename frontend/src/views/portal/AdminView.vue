@@ -25,6 +25,8 @@ import StatTile from '@/components/StatTile.vue'
 import {
   getAdminOverview,
   getAdminStatus,
+  getAdminFeedback,
+  behandelFeedback,
   getAdminHouseholds,
   getAdminAccessLog,
   getAdminLeads,
@@ -35,6 +37,7 @@ import {
   type AdminInstaller,
   type AdminOverview,
   type Systeemstatus,
+  type FeedbackRij,
   type AdminHousehold,
   type AdminAccessLogRow,
   type AdminLead,
@@ -125,6 +128,54 @@ function statusVan(h: AdminHousehold) {
   return { tekst: 'in orde', ernst: 'ok' as const }
 }
 
+// ---- Wat kan er beter ------------------------------------------------------
+// Opmerkingen van bewoners en installateurs. Nieuw staat bovenaan en de rest eronder, want dit is
+// een werklijst en geen archief.
+//
+// Terugkoppelen zit bewust in dezelfde handeling als het zetten van de status, en niet in een
+// losse knop ernaast. Feedback die in een put valt krijg je een keer: wie hoort dat zijn punt is
+// opgepakt schrijft het volgende ook op, en wie nooit iets hoort schrijft nooit meer iets. Een
+// losse knop is een knop die je vergeet.
+const feedback = ref<FeedbackRij[]>([])
+const feedbackBezig = ref<string | null>(null)
+const feedbackNotitie = ref<Record<string, string>>({})
+
+/** Alleen wat nog open staat; afgehandelde punten blijven onderaan staan. */
+const feedbackOpen = computed(() => feedback.value.filter((f) => f.status === 'Nieuw'))
+const feedbackRest = computed(() => feedback.value.filter((f) => f.status !== 'Nieuw'))
+
+const FEEDBACK_SOORT: Record<string, string> = {
+  Beter: 'Kan beter',
+  Fout: 'Klopt niet',
+  Idee: 'Mist',
+  Goed: 'Bevalt',
+}
+
+const FEEDBACK_STATUS: Record<string, string> = {
+  Nieuw: 'Nieuw',
+  Opgepakt: 'Opgepakt',
+  Gedaan: 'Gedaan',
+  NietGedaan: 'Niet gedaan',
+}
+
+async function zetFeedback(rij: FeedbackRij, status: string) {
+  if (feedbackBezig.value) return
+  feedbackBezig.value = rij.id
+  try {
+    const bij = await behandelFeedback(rij.id, {
+      status,
+      notitie: feedbackNotitie.value[rij.id] ?? rij.notitie,
+      // Alleen mailen als hij daarom vroeg. Zonder adres is er niets om heen te sturen.
+      koppelTerug: !!rij.email,
+    })
+    Object.assign(rij, bij)
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Opslaan is niet gelukt.'
+  } finally {
+    feedbackBezig.value = null
+  }
+}
+
 // ---- Systeemstatus ---------------------------------------------------------
 // Dit blok staat bovenaan omdat een achtergrondtaak die omvalt zich nooit meldt. Een fout komt nog
 // in het logboek, maar stilte niet, en bij Wattzicht is stilte een gat in iemands grafiek dat niet
@@ -173,18 +224,20 @@ async function load() {
   loading.value = true
   error.value = null
   try {
-    const [o, h, l, d, n] = await Promise.all([
+    const [o, h, l, d, n, f] = await Promise.all([
       getAdminOverview(),
       getAdminHouseholds(),
       getAdminAccessLog(),
       getAdminLeads(),
       getAdminOnleesbaar(),
+      getAdminFeedback(),
     ])
     overview.value = o
     households.value = h
     log.value = l
     leads.value = d
     onleesbaar.value = n
+    feedback.value = f
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Laden is niet gelukt.'
   } finally {
@@ -332,6 +385,66 @@ onMounted(load)
           hint="installateurs die zich meldden"
         />
       </div>
+
+      <!--
+        Wat bewoners beter vinden kunnen. Staat boven de cijfers over klanten, want dit is het enige
+        blok op deze pagina waar iemand iets van jou verwacht.
+      -->
+      <template v-if="feedback.length">
+        <h2>Wat kan er beter ({{ feedbackOpen.length }} nieuw)</h2>
+        <p class="admin__hint">
+          Opmerkingen uit de app. Zet je een punt op opgepakt, gedaan of niet gedaan, dan krijgt de
+          afzender daar bericht over, mits hij daarom vroeg. Dat is wat mensen een tweede keer laat
+          schrijven.
+        </p>
+        <div class="fb">
+          <article
+            v-for="r in [...feedbackOpen, ...feedbackRest]"
+            :key="r.id"
+            class="fb__kaart"
+            :class="{ 'fb__kaart--af': r.status !== 'Nieuw' }"
+          >
+            <header class="fb__kop">
+              <span class="fb__soort" :class="`fb__soort--${r.soort.toLowerCase()}`">
+                {{ FEEDBACK_SOORT[r.soort] ?? r.soort }}
+              </span>
+              <span class="fb__status">{{ FEEDBACK_STATUS[r.status] ?? r.status }}</span>
+              <span class="fb__meta">{{ relativeTime(r.createdAt) }}</span>
+            </header>
+
+            <p class="fb__tekst">{{ r.tekst }}</p>
+
+            <p class="fb__meta">
+              <span v-if="r.woning">{{ r.woning }}</span>
+              <span v-if="r.scherm"> · scherm {{ r.scherm }}</span>
+              <span v-if="r.appVersie"> · {{ r.appVersie }} ({{ r.platform }})</span>
+              <span v-if="r.taal !== 'nl'"> · taal {{ r.taal }}</span>
+              <span v-if="r.email"> · wil bericht op {{ r.email }}</span>
+              <span v-else> · wil geen bericht</span>
+              <span v-if="r.teruggekoppeldAt"> · bericht gestuurd {{ relativeTime(r.teruggekoppeldAt) }}</span>
+            </p>
+
+            <input
+              v-model="feedbackNotitie[r.id]"
+              class="fb__notitie"
+              type="text"
+              :placeholder="r.notitie ?? 'Notitie voor jezelf, komt niet bij de afzender'"
+            />
+
+            <div class="fb__knoppen">
+              <button type="button" :disabled="feedbackBezig === r.id" @click="zetFeedback(r, 'Opgepakt')">
+                Opgepakt
+              </button>
+              <button type="button" :disabled="feedbackBezig === r.id" @click="zetFeedback(r, 'Gedaan')">
+                Gedaan
+              </button>
+              <button type="button" :disabled="feedbackBezig === r.id" @click="zetFeedback(r, 'NietGedaan')">
+                Niet gedaan
+              </button>
+            </div>
+          </article>
+        </div>
+      </template>
 
       <!-- Aanmeldingen die wachten: dit is het enige blok met een knop, dus het staat bovenaan -->
       <template v-if="aanmeldingen.length">
@@ -1017,6 +1130,86 @@ onMounted(load)
   margin: 0.8rem 0 0;
   font-size: 0.78rem;
   opacity: 0.6;
+}
+
+/* ---- Wat kan er beter ----------------------------------------------------
+   Kaarten en geen tabel. De tekst is het belangrijkste veld en die past niet in een kolom; in een
+   tabel lees je de helft van een opmerking en dat is precies het stuk waar het om gaat. */
+.fb {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.fb__kaart {
+  border: 1px solid var(--wz-border, rgba(0, 0, 0, 0.12));
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+}
+/* Afgehandelde punten blijven staan maar vragen geen aandacht meer. */
+.fb__kaart--af {
+  opacity: 0.6;
+}
+.fb__kop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+.fb__soort {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--wz-surface-2, rgba(0, 0, 0, 0.06));
+}
+.fb__soort--fout {
+  background: rgba(220, 38, 38, 0.15);
+}
+.fb__soort--goed {
+  background: rgba(22, 163, 74, 0.15);
+}
+.fb__status {
+  font-size: 0.78rem;
+  opacity: 0.75;
+}
+.fb__tekst {
+  margin: 0 0 0.4rem;
+  white-space: pre-wrap;
+}
+.fb__meta {
+  margin: 0;
+  font-size: 0.78rem;
+  opacity: 0.65;
+}
+.fb__notitie {
+  width: 100%;
+  margin: 0.6rem 0 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--wz-border, rgba(0, 0, 0, 0.12));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.fb__knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.fb__knoppen button {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--wz-border, rgba(0, 0, 0, 0.12));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.fb__knoppen button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Op een telefoon is een brede tabel onleesbaar; laat hem scrollen in plaats van de pagina

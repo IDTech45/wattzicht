@@ -1280,3 +1280,42 @@ public sealed record StatusRegelDto(
     string Detail,
     DateTimeOffset? LaatsteUtc,
     string Wat);
+
+/// <summary>Wat iemand opstuurt vanuit de app of de site (POST /feedback).</summary>
+/// <param name="Soort">Beter, Fout, Idee of Goed.</param>
+/// <param name="Tekst">Wat hij schreef.</param>
+/// <param name="Scherm">Waar hij vandaan kwam. De app vult dit zelf in.</param>
+/// <param name="AppVersie">Versie van de app of de site, ook door de app ingevuld.</param>
+/// <param name="Platform">android, ios of web.</param>
+/// <param name="WilAntwoord">
+/// Of hij bericht wil als er iets mee gebeurt. Het adres komt uit zijn account en niet uit dit
+/// verzoek, anders kan iemand post naar een willekeurig adres laten sturen.
+/// </param>
+public sealed record FeedbackRequest(
+    FeedbackSoort Soort,
+    string? Tekst,
+    string? Scherm = null,
+    string? AppVersie = null,
+    string? Platform = null,
+    bool WilAntwoord = false);
+
+/// <summary>Het zetten van een status door de beheerder.</summary>
+/// <param name="KoppelTerug">Of de afzender er bericht over krijgt. Alleen als hij dat wilde.</param>
+public sealed record FeedbackBehandelRequest(string Status, string? Notitie, bool KoppelTerug = false);
+
+/// <summary>Eén opmerking zoals de beheerder hem ziet.</summary>
+public sealed record FeedbackDto(
+    Guid Id,
+    string Soort,
+    string Tekst,
+    string? Scherm,
+    string? AppVersie,
+    string? Platform,
+    string Taal,
+    string Status,
+    string? Notitie,
+    string? Email,
+    string? Woning,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? BehandeldAt,
+    DateTimeOffset? TeruggekoppeldAt);

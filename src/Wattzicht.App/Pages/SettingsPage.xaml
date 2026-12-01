@@ -286,6 +286,24 @@
                 </VerticalStackLayout>
             </Border>
 
+            <!-- ===== Wat kan er beter =====
+                 Staat tussen de gewone instellingen en niet onderaan bij "account". Wie iets wil
+                 zeggen zoekt het hier, en wie het nooit zoekt krijgt de vraag een keer vanzelf op
+                 het beginscherm. -->
+            <Border Style="{StaticResource Card}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48">
+                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                        <Label Text="{t:T feedback.menu}" Style="{StaticResource CardTitle}" />
+                        <Label Text="{t:T feedback.uitleg}" Style="{StaticResource SubtitleLabel}" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1" Text="›" Style="{StaticResource LinkButton}" FontSize="22"
+                            VerticalOptions="Center" Command="{Binding FeedbackOpenenCommand}" />
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding FeedbackOpenenCommand}" />
+                    </Grid.GestureRecognizers>
+                </Grid>
+            </Border>
+
             <!-- ===== Meldingen ===== -->
             <Label Text="{t:T meer.meldingen}" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Card}">

@@ -34,6 +34,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TenantC
     public DbSet<FailedImport> FailedImports => Set<FailedImport>();
     public DbSet<Alert> Alerts => Set<Alert>();
     public DbSet<Lead> Leads => Set<Lead>();
+    public DbSet<Feedback> Feedback => Set<Feedback>();
     public DbSet<InstallerAccessLog> InstallerAccessLogs => Set<InstallerAccessLog>();
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
@@ -295,6 +296,30 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TenantC
             e.HasQueryFilter(l => TenantBypass
                 || l.HouseholdId == TenantHouseholdId
                 || (l.InstallerId == TenantInstallerId && l.Household.InstallerAccessGranted));
+        });
+
+        modelBuilder.Entity<Feedback>(e =>
+        {
+            e.ToTable("feedback");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Tekst).HasMaxLength(4000).IsRequired();
+            e.Property(x => x.Email).HasMaxLength(320);
+            e.Property(x => x.Scherm).HasMaxLength(60);
+            e.Property(x => x.AppVersie).HasMaxLength(40);
+            e.Property(x => x.Platform).HasMaxLength(20);
+            e.Property(x => x.Taal).HasMaxLength(5);
+            e.Property(x => x.Notitie).HasMaxLength(4000);
+            e.HasIndex(x => x.CreatedAt);
+            e.HasIndex(x => x.Status);
+
+            // De woning mag weg zonder dat de opmerking verdwijnt: wat er beter kan blijft waar,
+            // ook als degene die het schreef opzegt.
+            e.HasOne(x => x.Household).WithMany().HasForeignKey(x => x.HouseholdId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // Geen huurdersfilter. Dit is beheerwerk, en de bewoner leest zijn eigen opmerking
+            // nergens terug; hij krijgt bericht als er iets mee gebeurt.
+            e.HasQueryFilter(x => true);
         });
 
         modelBuilder.Entity<Lead>(e =>

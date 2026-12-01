@@ -25,6 +25,9 @@ public partial class App : Application
         // Donker is de standaard, licht kan bij Instellingen. Alle kleuren hebben beide varianten
         // (AppThemeBinding in Styles.xaml), dus de app staat er in allebei goed op.
         ThemaVoorkeur.Pas();
+        // Vanaf wanneer deze telefoon de app heeft. Nodig om de vraag "kan er iets beter?" pas na
+        // een week te stellen; op dag één weet iemand alleen dat hij hem geïnstalleerd heeft.
+        FeedbackVraag.OnthoudEersteStart(DateTimeOffset.UtcNow);
         _auth = auth;
         _push = push;
         _diensten = diensten;

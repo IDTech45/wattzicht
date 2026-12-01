@@ -260,6 +260,15 @@ public sealed class ApiClient
     public Task<InstallerBrandingDto> GetInstallerAsync(CancellationToken ct = default) =>
         GetAsync<InstallerBrandingDto>("/installer", ct);
 
+    /// <summary>
+    /// Stuurt op wat iemand beter vindt kunnen.
+    ///
+    /// Scherm, versie en platform vullen we hier in en niet in het formulier. De bewoner hoeft niet
+    /// uit te leggen waar hij was; zonder dat is de helft van de feedback niet na te lopen.
+    /// </summary>
+    public Task<object?> FeedbackAsync(FeedbackRequest request, CancellationToken ct = default) =>
+        PostAsync<FeedbackRequest, object?>("/feedback", request, authenticated: true, ct);
+
     /// <summary>De ingelogde gebruiker, met onder meer of zijn e-mailadres bevestigd is.</summary>
     public Task<MeDto> GetMeAsync(CancellationToken ct = default) =>
         GetAsync<MeDto>("/me", ct);

@@ -179,3 +179,34 @@ public static class Installateurs
     public static bool IsEchteInstallateur(string? slug) =>
         !string.IsNullOrWhiteSpace(slug) && !slug.Equals(GeenSlug, StringComparison.OrdinalIgnoreCase);
 }
+
+/// <summary>Wat voor soort opmerking het is. De afzender kiest dit zelf.</summary>
+public enum FeedbackSoort
+{
+    /// <summary>Werkt wel, maar kan beter.</summary>
+    Beter = 0,
+
+    /// <summary>Er zit iets fout.</summary>
+    Fout = 1,
+
+    /// <summary>Zou hier ook moeten kunnen.</summary>
+    Idee = 2,
+
+    /// <summary>Dit bevalt juist goed. Telt mee: het zegt wat je niet moet weggooien.</summary>
+    Goed = 3,
+}
+
+/// <summary>Hoe ver wij ermee zijn.</summary>
+public enum FeedbackStatus
+{
+    Nieuw = 0,
+
+    /// <summary>Gelezen en we gaan er iets mee doen.</summary>
+    Opgepakt = 1,
+
+    /// <summary>Af. Zit in een versie die uit is.</summary>
+    Gedaan = 2,
+
+    /// <summary>Bewust niet. De notitie zegt waarom.</summary>
+    NietGedaan = 3,
+}

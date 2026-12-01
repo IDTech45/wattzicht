@@ -148,6 +148,24 @@ export interface AdminLead {
  *
  * `geheel` is de slechtste rij, zodat het blok de juiste kleur heeft voordat je het openklapt.
  */
+/** Eén opmerking zoals de beheerder hem ziet. */
+export interface FeedbackRij {
+  id: string
+  soort: 'Beter' | 'Fout' | 'Idee' | 'Goed'
+  tekst: string
+  scherm: string | null
+  appVersie: string | null
+  platform: string | null
+  taal: string
+  status: 'Nieuw' | 'Opgepakt' | 'Gedaan' | 'NietGedaan'
+  notitie: string | null
+  email: string | null
+  woning: string | null
+  createdAt: string
+  behandeldAt: string | null
+  teruggekoppeldAt: string | null
+}
+
 export interface Systeemstatus {
   geheel: 'ok' | 'warn' | 'bad' | 'unknown'
   gecontroleerdUtc: string
@@ -523,6 +541,22 @@ export function getMyDevices(): Promise<DeviceSummary[]> {
 
 export function getAdminOverview(): Promise<AdminOverview> {
   return request<AdminOverview>('/admin/overview')
+}
+
+export function getAdminFeedback(): Promise<FeedbackRij[]> {
+  return request<FeedbackRij[]>('/admin/feedback')
+}
+
+/**
+ * Zet de status en de notitie. `koppelTerug` mailt de afzender wat er met zijn punt gebeurd is;
+ * dat is wat mensen een tweede keer laat schrijven, dus het hoort bij deze handeling en niet bij
+ * een losse knop.
+ */
+export function behandelFeedback(
+  id: string,
+  body: { status: string; notitie: string | null; koppelTerug: boolean },
+): Promise<FeedbackRij> {
+  return request<FeedbackRij>(`/admin/feedback/${id}`, { method: 'POST', body: JSON.stringify(body) })
 }
 
 export function getAdminStatus(): Promise<Systeemstatus> {

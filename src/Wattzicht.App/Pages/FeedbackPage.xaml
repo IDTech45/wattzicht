@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:t="clr-namespace:Wattzicht.App.Services"
+             xmlns:vm="clr-namespace:Wattzicht.App.ViewModels"
+             x:Class="Wattzicht.App.Pages.FeedbackPage"
+             x:DataType="vm:FeedbackViewModel"
+             Title="{t:Ts feedback.titel}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8,16,32" Spacing="14">
+
+            <Label Text="{Binding Titel}" Style="{StaticResource PageTitle}" />
+            <Label Text="{Binding Uitleg}" Style="{StaticResource SubtitleLabel}" />
+
+            <Border Style="{StaticResource DangerCard}" IsVisible="{Binding HasError}">
+                <Label Text="{Binding ErrorMessage}" />
+            </Border>
+
+            <!-- Na het versturen blijft alleen het bedankje staan. Een formulier dat na verzenden
+                 leeg terugkomt laat iemand twijfelen of het wel aangekomen is. -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding Verstuurd}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="✓" FontSize="34" HorizontalTextAlignment="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource SuccessText}, Dark={StaticResource SuccessTextDark}}" />
+                    <Label Text="{Binding DankTekst}" Style="{StaticResource SubtitleLabel}"
+                           HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout Spacing="14" IsVisible="{Binding NogNietVerstuurd}">
+
+                <!-- De soort staat vóór het tekstvak, niet erna. Het is een keuze van één tik en
+                     hij geeft meteen richting aan wat je gaat schrijven. -->
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{Binding SoortLabel}" Style="{StaticResource CardTitle}" />
+                    <Border Style="{StaticResource InputBorder}">
+                        <Picker ItemsSource="{Binding Soorten}" SelectedIndex="{Binding Soort}" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{Binding TekstLabel}" Style="{StaticResource CardTitle}" />
+                    <Border Style="{StaticResource InputBorder}">
+                        <Editor Text="{Binding Tekst}"
+                                Placeholder="{Binding TekstPlaats}"
+                                AutoSize="TextChanges"
+                                HeightRequest="140" />
+                    </Border>
+                </VerticalStackLayout>
+
+                <Border Style="{StaticResource Card}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                            <Label Text="{Binding WilAntwoordLabel}" Style="{StaticResource CardTitle}" />
+                            <Label Text="{Binding WilAntwoordUitleg}" Style="{StaticResource SubtitleLabel}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding WilAntwoord}" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
+
+                <Button Text="{Binding VersturenLabel}"
+                        Style="{StaticResource PrimaryButton}"
+                        Command="{Binding VerstuurCommand}"
+                        IsEnabled="{Binding IsNotBusy}" />
+
+                <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

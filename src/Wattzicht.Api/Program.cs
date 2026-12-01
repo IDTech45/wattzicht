@@ -120,6 +120,7 @@ builder.Services.AddSingleton<IMailVerzender, SmtpMailVerzender>();
 builder.Services.AddScoped<Emailbevestiging>();
 builder.Services.AddScoped<IAanmeldMelding, AanmeldMelding>();
 builder.Services.AddScoped<Systeemstatus>();
+builder.Services.AddScoped<IFeedbackMelding, FeedbackMelding>();
 builder.Services.AddScoped<Wachtwoordherstel>();
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -447,6 +448,7 @@ app.MapHouseholdEndpoints();
 app.MapInstallerEndpoints();
 app.MapAdminEndpoints();
 app.MapLeadEndpoints();
+app.MapFeedbackEndpoints();
 app.MapAdviceEndpoints();
 app.MapPushEndpoints();
 app.MapPlanEndpoints();
