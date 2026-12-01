@@ -116,6 +116,8 @@ public static class DbSeeder
             await db.SaveChangesAsync(ct);
         }
 
+        await VerwijderOudVoorbeeldaccountAsync(db, logger, ct);
+
         var installerPassword = Wachtwoord(config, "Seed:InstallerPassword", "Installateur123!", devFallback, logger, InstallerEmail);
         await ZetWachtwoordOpnieuwAsync(db, InstallerEmail, installerPassword is null ? null : Ingesteld(config, "Seed:InstallerPassword"), hasher, logger, ct);
         if (!await db.Users.AnyAsync(u => u.Email == InstallerEmail, ct))
@@ -310,6 +312,38 @@ public static class DbSeeder
     /// Een lege env-variabele telt als niet gezet; compose geeft die namelijk leeg door zodra je hem
     /// vergeet te vullen, en juist dan mag er geen wachtwoord uit deze broncode gelden.
     /// </summary>
+    /// <summary>
+    /// Haalt het oefenaccount weg dat op het domein van een echt bedrijf stond.
+    ///
+    /// Tot 01-12-2026 heette dat account <c>installateur@triple-energie.nl</c>. Het hoorde bij de
+    /// voorbeeldinstallateur, maar het adres is van een bestaand bedrijf dat hier niets mee te maken
+    /// heeft. Hernoemen kon niet: de seeder maakt inmiddels hetzelfde account aan op ons eigen
+    /// domein, en op het e-mailadres zit een unieke index.
+    ///
+    /// Bewust zo smal mogelijk. Precies dat ene adres, alleen als er geen woning aan hangt en alleen
+    /// als de vervanger er al staat. Een seeder die accounts opruimt op een ruimere voorwaarde is
+    /// een seeder die op een slechte dag de verkeerde weggooit.
+    /// </summary>
+    private static async Task VerwijderOudVoorbeeldaccountAsync(
+        AppDbContext db, ILogger logger, CancellationToken ct)
+    {
+        const string oud = "installateur@triple-energie.nl";
+
+        var account = await db.Users.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(u => u.Email == oud && u.HouseholdId == null, ct);
+        if (account is null) return;
+
+        if (!await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == InstallerEmail, ct))
+        {
+            logger.LogWarning("Oud account {Email} blijft staan: de vervanger op ons eigen domein bestaat nog niet.", oud);
+            return;
+        }
+
+        db.Users.Remove(account);
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Oud installateursaccount {Email} verwijderd; {Nieuw} heeft het overgenomen.", oud, InstallerEmail);
+    }
+
     private static string? Wachtwoord(IConfiguration config, string key, string devFallbackWaarde, bool devFallback,
         ILogger logger, string email)
     {
