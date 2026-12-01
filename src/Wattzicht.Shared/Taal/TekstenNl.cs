@@ -425,6 +425,13 @@ public static class TekstenNl
         ["dagtip.staart-bedrag"] = "Dat scheelt ongeveer {0}.",
         ["dagtip.zon-tekst"] = "Je panelen maken naar verwachting {0} kWh, het meest tussen {1} en {2}. {3}. {4}",
         ["dagtip.cent"] = "{0} cent",
+        // ---- batterijplan (thuisbatterij bij een dynamisch contract) ----
+        ["batterijplan.geen-batterij"] = "Er staat geen thuisbatterij in deze woning.",
+        ["batterijplan.geen-uren"] = "Nog geen uren om vooruit te kijken.",
+        ["batterijplan.niets-te-verdienen"] = "Vandaag valt er met de batterij niets te verdienen: het prijsverschil haalt het rendement niet.",
+        ["batterijplan.alleen-zon"] = "Sla {0} kWh eigen zon op en gebruik die later op de dag. Dat scheelt ongeveer € {1}.",
+        ["batterijplan.vast-tarief"] = "Laad {0} kWh in de batterij en gebruik die als de zon weg is. Dat scheelt ongeveer € {1}.",
+        ["batterijplan.zon-en-net"] = "Sla {0} kWh eigen zon op en koop {1} kWh bij in de goedkope uren. Samen scheelt dat ongeveer € {2}.",
         ["plan.niets-te-laden"] = "Er hoeft niets geladen te worden.",
         ["plan.geen-tijd-meer"] = "Er is geen tijd meer voor de deadline.",
         ["plan.begin-om"] = "Begin om {0}",

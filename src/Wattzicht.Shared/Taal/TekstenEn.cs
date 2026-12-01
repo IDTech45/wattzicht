@@ -417,6 +417,13 @@ public static class TekstenEn
         ["dagtip.staart-bedrag"] = "That saves around {0}.",
         ["dagtip.zon-tekst"] = "Your panels are expected to make {0} kWh, mostly between {1} and {2}. {3}. {4}",
         ["dagtip.cent"] = "{0} cents",
+        // ---- batterijplan (thuisbatterij bij een dynamisch contract) ----
+        ["batterijplan.geen-batterij"] = "There is no home battery in this household.",
+        ["batterijplan.geen-uren"] = "No hours to look ahead to yet.",
+        ["batterijplan.niets-te-verdienen"] = "There is nothing to gain from the battery today: the price gap does not cover the round-trip loss.",
+        ["batterijplan.alleen-zon"] = "Store {0} kWh of your own solar and use it later in the day. That saves about EUR {1}.",
+        ["batterijplan.vast-tarief"] = "Charge {0} kWh into the battery and use it once the sun is gone. That saves about EUR {1}.",
+        ["batterijplan.zon-en-net"] = "Store {0} kWh of your own solar and buy {1} kWh during the cheap hours. Together that saves about EUR {2}.",
         ["plan.niets-te-laden"] = "There is nothing to charge.",
         ["plan.geen-tijd-meer"] = "There is no time left before the deadline.",
         ["plan.begin-om"] = "Start at {0}",

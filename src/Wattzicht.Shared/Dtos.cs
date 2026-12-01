@@ -1114,6 +1114,48 @@ public sealed record AdminAccessLogDto(
 /// <param name="CostEur">Wat dat uur kost.</param>
 public sealed record ChargeSlotDto(DateTimeOffset StartUtc, double Kwh, double SolarKwh, decimal CostEur);
 
+/// <summary>Wat de thuisbatterij in één uur zou moeten doen.</summary>
+/// <param name="StartUtc">Begin van het uur.</param>
+/// <param name="FromSolarKwh">Wat er uit eigen overschot in gaat.</param>
+/// <param name="FromGridKwh">Wat er van het net bij gekocht wordt.</param>
+/// <param name="DischargeKwh">Wat de batterij dat uur aan het huis levert.</param>
+/// <param name="PriceEurPerKwh">De all-in prijs van stroom in dat uur.</param>
+public sealed record BatteryPlanHourDto(
+    DateTimeOffset StartUtc,
+    double FromSolarKwh,
+    double FromGridKwh,
+    double DischargeKwh,
+    decimal PriceEurPerKwh);
+
+/// <summary>
+/// Wat je thuisbatterij vandaag zou moeten doen (GET /battery-plan).
+///
+/// Dit is de andere vraag dan het batterijadvies. Dat rekent uit wat een batterij zou opleveren
+/// voor wie er nog over nadenkt; dit is voor wie er al een heeft hangen. Met een dynamisch contract
+/// en panelen erbij trekken drie dingen tegelijk aan dezelfde batterij: eigen zon is de goedkoopste
+/// bron, het prijsverschil per uur bepaalt of bijkopen loont, en het rendement van heen en terug
+/// moet dat verschil eerst goedmaken.
+/// </summary>
+/// <param name="Hours">Alleen de uren waarin de batterij iets doet.</param>
+/// <param name="FromSolarKwh">Totaal uit eigen zon.</param>
+/// <param name="FromGridKwh">Totaal van het net.</param>
+/// <param name="DischargeKwh">Totaal geleverd aan het huis.</param>
+/// <param name="CostWithoutPlanEur">Wat de stroom kost als de batterij niets doet.</param>
+/// <param name="CostWithPlanEur">Wat de stroom kost met dit plan.</param>
+/// <param name="SavingEur">Het verschil.</param>
+/// <param name="Explanation">Eén zin voor in de app.</param>
+/// <param name="PriceSource">Waar de uurprijzen vandaan komen; null als ze er niet waren.</param>
+public sealed record BatteryPlanDto(
+    IReadOnlyList<BatteryPlanHourDto> Hours,
+    double FromSolarKwh,
+    double FromGridKwh,
+    double DischargeKwh,
+    decimal CostWithoutPlanEur,
+    decimal CostWithPlanEur,
+    decimal SavingEur,
+    string Explanation,
+    string? PriceSource);
+
 /// <summary>
 /// Wanneer laad je je auto het voordeligst (GET /charge-plan)?
 ///

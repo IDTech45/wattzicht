@@ -422,6 +422,13 @@ public static class TekstenTr
         ["dagtip.staart-bedrag"] = "Bu yaklaşık {0} kazandırır.",
         ["dagtip.zon-tekst"] = "Panellerinizin {0} kWh üretmesi bekleniyor, en çok {1} ile {2} arasında. {3}. {4}",
         ["dagtip.cent"] = "{0} kuruş",
+        // ---- batterijplan (thuisbatterij bij een dynamisch contract) ----
+        ["batterijplan.geen-batterij"] = "Bu konutta ev bataryası yok.",
+        ["batterijplan.geen-uren"] = "Henüz ileriye bakılacak saat yok.",
+        ["batterijplan.niets-te-verdienen"] = "Bugün bataryadan kazanılacak bir şey yok: fiyat farkı kayıpları karşılamıyor.",
+        ["batterijplan.alleen-zon"] = "Kendi güneşinizden {0} kWh depolayın ve günün ilerleyen saatlerinde kullanın. Bu yaklaşık {1} EUR tasarruf sağlar.",
+        ["batterijplan.vast-tarief"] = "Bataryaya {0} kWh yükleyin ve güneş gittiğinde kullanın. Bu yaklaşık {1} EUR tasarruf sağlar.",
+        ["batterijplan.zon-en-net"] = "Kendi güneşinizden {0} kWh depolayın ve ucuz saatlerde {1} kWh satın alın. Birlikte yaklaşık {2} EUR tasarruf sağlar.",
         ["plan.niets-te-laden"] = "Şarj edilecek bir şey yok.",
         ["plan.geen-tijd-meer"] = "Son saate kadar zaman kalmadı.",
         ["plan.begin-om"] = "{0} saatinde başlayın",

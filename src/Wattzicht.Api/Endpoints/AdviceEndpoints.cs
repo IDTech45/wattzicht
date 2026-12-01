@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Wattzicht.Api.Data;
 using Wattzicht.Api.Services;
 using Wattzicht.Shared;
@@ -41,6 +41,13 @@ public static class AdviceEndpoints
             .WithTags("Slim sturen")
             .WithSummary("Wanneer je auto laden het voordeligst is: uurprijzen afgewogen tegen de zon op je eigen dak.")
             .Produces<ChargePlanDto>()
+            .ProducesValidationProblem();
+
+        app.MapGet("/battery-plan", BatteryPlanAsync)
+            .RequireAuthorization(AuthPolicies.Resident)
+            .WithTags("Slim sturen")
+            .WithSummary("Wat je thuisbatterij vandaag zou moeten doen: eigen zon opslaan, bijkopen in goedkope uren, leveren in dure.")
+            .Produces<BatteryPlanDto>()
             .ProducesValidationProblem();
 
         app.MapGet("/sustainability", async (HttpContext http, InsightsService insights,
@@ -385,6 +392,112 @@ public static class AdviceEndpoints
             plan.Slots.Select(s => new ChargeSlotDto(s.StartUtc, s.Kwh, s.SolarKwh, s.CostEur)).ToList(),
             plan.TotalKwh, plan.CostEur, plan.CostIfStartNowEur, plan.SavingEur, plan.SolarKwh,
             plan.Feasible, plan.Explanation,
+            hourPrices.Count > 0 ? prices.Source : null));
+    }
+
+    /// <summary>
+    /// Wat de thuisbatterij vandaag zou moeten doen.
+    ///
+    /// De inhoud van de batterij weten wij niet: daar is geen veld voor en geen connector die het
+    /// betrouwbaar meldt. De app geeft hem daarom mee, met een redelijke standaard. De stand komt
+    /// wél uit de meting, als die er is.
+    /// </summary>
+    private static async Task<IResult> BatteryPlanAsync(
+        HttpContext http,
+        AppDbContext db,
+        SummaryService summaries,
+        IPriceProvider prices,
+        IWeatherProvider weather,
+        EntitlementService entitlement,
+        IConfiguration configuration,
+        TimeProvider clock,
+        CancellationToken ct,
+        double kwh = 10,
+        double? powerKw = null,
+        int hours = 24)
+    {
+        var householdId = http.User.GetHouseholdId()!.Value;
+
+        // Zelfde grens als het laadplan: uurprijzen tegen de zon op dit dak afwegen is precies
+        // waar "begrijpen en besparen is Plus" over gaat. Zie PlusGrens.
+        if (!await entitlement.MagPlusFunctieAsync(householdId, ct))
+        {
+            return Results.Json(
+                new { reden = PlusGrens.Reden("Weten wat je thuisbatterij moet doen") },
+                statusCode: StatusCodes.Status402PaymentRequired);
+        }
+
+        if (kwh is <= 0 or > 200)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["kwh"] = ["Vul de inhoud van je batterij in, tussen 1 en 200 kWh."]
+            });
+        }
+
+        if (hours is < 1 or > 48)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["hours"] = ["Kijk tussen 1 en 48 uur vooruit."]
+            });
+        }
+
+        var now = clock.GetUtcNow();
+        var today = DutchTime.LocalDate(now);
+
+        var household = await db.Households
+            .Where(h => h.Id == householdId)
+            .Select(h => new { h.Latitude, h.Longitude, h.PvPeakKw })
+            .FirstOrDefaultAsync(ct);
+
+        var tariff = await db.Tariffs
+            .Where(t => t.HouseholdId == householdId && t.ValidFrom <= today)
+            .OrderByDescending(t => t.ValidFrom)
+            .FirstOrDefaultAsync(ct);
+        var rates = await summaries.GetRatesAsync(householdId, today, ct);
+
+        // De stand van de batterij uit de laatste meting. Geen meting betekent niet "leeg": dan
+        // weten we het gewoon niet, en rekenen met leeg is dan de voorzichtige keuze.
+        var soc = await db.Readings
+            .Where(r => r.Device.HouseholdId == householdId && r.BatterySoc != null)
+            .OrderByDescending(r => r.Timestamp)
+            .Select(r => r.BatterySoc)
+            .FirstOrDefaultAsync(ct);
+        var standKwh = soc is null ? 0 : Math.Clamp(soc.Value, 0, 100) / 100d * kwh;
+
+        // Wat het huis zelf per uur gebruikt, uit de dagtotalen van de afgelopen twee weken.
+        // Eigen zon die direct wordt opgemaakt plus wat er van het net kwam: dat samen is wat het
+        // huis vraagt. Ruw, maar het gaat om de verhouding tussen uren, niet om het exacte getal.
+        var vanaf = today.AddDays(-14);
+        var dagen = await db.DailySummaries
+            .Where(s => s.HouseholdId == householdId && s.Date >= vanaf && s.Date < today)
+            .Select(s => s.SelfUseKwh + s.ImportKwh)
+            .ToListAsync(ct);
+        var verbruikPerUur = dagen.Count > 0 ? Math.Max(0.1, dagen.Average() / 24d) : 0.4;
+
+        var pvPiek = household?.PvPeakKw ?? configuration.GetValue("Advice:PvPeakKw", 4.0);
+        var vermogen = powerKw is > 0 and <= 50 ? powerKw.Value : Math.Min(5.0, kwh / 2);
+
+        var hourPrices = await prices.GetPricesAsync(today, ct);
+        var forecast = household is { Latitude: { } lat, Longitude: { } lon }
+            ? await weather.HourlyForecastAsync(lat, lon, ct)
+            : [];
+
+        var plan = BatterijPlanner.Build(new BatterijPlanInput(
+            now, kwh, standKwh, vermogen, hourPrices, forecast, pvPiek, verbruikPerUur,
+            IsDynamic: tariff?.IsDynamic ?? false,
+            rates,
+            HorizonUren: hours,
+            SurchargePerKwh: configuration.GetValue("Advice:SurchargePerKwh", AdviceEngine.DefaultSurchargePerKwh),
+            Taal: http.Request.Taal()));
+
+        return Results.Ok(new BatteryPlanDto(
+            plan.Uren.Select(u => new BatteryPlanHourDto(
+                u.StartUtc, u.LadenUitZonKwh, u.LadenUitNetKwh, u.OntladenKwh, u.PrijsPerKwh)).ToList(),
+            plan.UitZonKwh, plan.UitNetKwh, plan.OntladenKwh,
+            plan.KostenZonderPlanEur, plan.KostenMetPlanEur, plan.BesparingEur,
+            plan.Uitleg,
             hourPrices.Count > 0 ? prices.Source : null));
     }
 
