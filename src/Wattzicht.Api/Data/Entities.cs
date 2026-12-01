@@ -1,4 +1,4 @@
-using Wattzicht.Api.Services;
+﻿using Wattzicht.Api.Services;
 using Wattzicht.Shared;
 
 namespace Wattzicht.Api.Data;
@@ -252,6 +252,22 @@ public sealed class User
 
     /// <summary>Wanneer de laatste bevestigingsmail is verstuurd, zodat opnieuw sturen niet eindeloos kan.</summary>
     public DateTimeOffset? VerifyMailSentAt { get; set; }
+
+    /// <summary>
+    /// De sleutel uit de herstelmail, als SHA-256.
+    ///
+    /// Apart van <see cref="VerifyTokenHash"/> en met opzet. Die twee sleutels doen iets anders en
+    /// mogen elkaar niet overschrijven: wie zijn wachtwoord vergeet terwijl zijn adres nog niet
+    /// bevestigd is, zou anders zijn bevestigingslink kwijtraken op het moment dat hij een
+    /// herstelmail aanvraagt.
+    /// </summary>
+    public string? ResetTokenHash { get; set; }
+
+    /// <summary>Tot wanneer de herstelsleutel werkt.</summary>
+    public DateTimeOffset? ResetTokenExpiresAt { get; set; }
+
+    /// <summary>Wanneer de laatste herstelmail is verstuurd, zodat opnieuw vragen niet eindeloos kan.</summary>
+    public DateTimeOffset? ResetMailSentAt { get; set; }
 }
 
 /// <summary>Gekoppeld apparaat met versleutelde toegangsgegevens.</summary>

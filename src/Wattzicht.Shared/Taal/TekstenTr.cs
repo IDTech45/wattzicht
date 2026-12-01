@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace Wattzicht.Shared.Taal;
 
@@ -240,6 +240,8 @@ public static class TekstenTr
         ["inlog.al-een-account"] = "Hesabınız var mı? Giriş yapın",
         ["inlog.nog-geen-account"] = "Hesabınız yok mu? Hemen oluşturun",
         ["inlog.account-niet-geaccepteerd"] = "Bu hesap kabul edilmedi. Tekrar deneyin veya e-posta adresinizle kaydolun.",
+        ["inlog.wachtwoord-vergeten"] = "Parolanızı mı unuttunuz?",
+        ["inlog.wachtwoord-vergeten-mislukt"] = "Tarayıcı açılamadı. wattzicht.nl/wachtwoord-vergeten adresine gidin.",
         ["inlog.wachtwoord-klopt-niet"] = "E-posta veya şifre doğru değil.",
         ["inlog.adres-bestaat-al"] = "Bu adrese ait bir hesap var. Şifrenizle giriş yapın.",
         ["inlog.aanmelden-lukte-niet"] = "Kayıt olmadı. Bilgilerinizi kontrol edin.",
@@ -816,6 +818,8 @@ public static class TekstenTr
         ["besparen.niets-gekoppeld-uitleg"] = "İnvertörünüzu, bataryanızı veya şarj istasyonunuzu bağlayın. O günden itibaren tasarrufunuzu hesaplarız.",
 
         // ---- bevestiging van het e-mailadres ----
+        ["mail.herstel.onderwerp"] = "Wattzicht parolanızı sıfırlayın",
+        ["mail.herstel.tekst"] = "Merhaba,\n\nWattzicht parolanızın sıfırlanması istendi. Yeni bir parola belirlemek için aşağıdaki bağlantıyı kullanın.\n\n{0}\n\nBağlantı {1} saat geçerlidir ve bir kez kullanılabilir. Bunu siz istemediyseniz hiçbir şey yapmayın; mevcut parolanız çalışmaya devam eder.\n\nWattzicht",
         ["mail.bevestig.onderwerp"] = "Wattzicht için e-posta adresinizi onaylayın",
         ["mail.bevestig.tekst"] = "Merhaba,\n\nBir Wattzicht hesabı oluşturdunuz. Size ulaşabildiğimizden emin olmak için aşağıdaki bağlantıyla e-posta adresinizi onaylayın.\n\n{0}\n\nBağlantı yedi gün geçerlidir. Kaydolmadıysanız hiçbir şey yapmayın. Onaylanmayan hesap kendiliğinden silinir.\n\nWattzicht",
         ["bevestig.gelukt-titel"] = "E-posta adresiniz onaylandı",

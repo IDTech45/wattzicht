@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { configureClient, login as apiLogin, type Installer } from '@/api/client'
+import { configureClient, login as apiLogin, type Installer, type LoginResponse } from '@/api/client'
 
 const TOKEN_KEY = 'wz.token'
 const INSTALLER_KEY = 'wz.installer'
@@ -47,6 +47,16 @@ export const useAuthStore = defineStore('auth', () => {
     writeStorage(ROLE_KEY, nextRole)
   }
 
+  /**
+   * De sessie zetten vanuit een antwoord dat niet van het inlogscherm komt.
+   *
+   * Nodig voor het herstellen van een wachtwoord: dat scherm krijgt dezelfde LoginResponse terug
+   * en moet de gebruiker meteen binnenlaten, zonder hem nog een keer te laten inloggen.
+   */
+  function zetSessie(res: LoginResponse) {
+    setSession(res.token, res.installer, res.role ?? null)
+  }
+
   async function login(email: string, password: string): Promise<boolean> {
     busy.value = true
     error.value = null
@@ -82,5 +92,5 @@ export const useAuthStore = defineStore('auth', () => {
     onUnauthorized: () => logout(),
   })
 
-  return { token, installer, role, busy, error, isLoggedIn, isAdmin, login, logout, updateInstaller }
+  return { token, installer, role, busy, error, isLoggedIn, isAdmin, login, logout, updateInstaller, zetSessie }
 })

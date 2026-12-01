@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Wattzicht.Api.Services;
 
@@ -131,6 +131,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TenantC
             // zoekt de gebruiker hierop op en op niets anders.
             e.Property(x => x.VerifyTokenHash).HasMaxLength(64);
             e.HasIndex(x => x.VerifyTokenHash);
+            e.Property(x => x.ResetTokenHash).HasMaxLength(64);
+            e.HasIndex(x => x.ResetTokenHash);
             e.HasOne(x => x.Household)
                 .WithMany(h => h.Users)
                 .HasForeignKey(x => x.HouseholdId)

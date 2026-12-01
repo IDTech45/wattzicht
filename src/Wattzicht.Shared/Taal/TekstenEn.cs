@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace Wattzicht.Shared.Taal;
 
@@ -235,6 +235,8 @@ public static class TekstenEn
         ["inlog.al-een-account"] = "Already have an account? Log in",
         ["inlog.nog-geen-account"] = "No account yet? Create one",
         ["inlog.account-niet-geaccepteerd"] = "That account was not accepted. Try again, or sign up with your email address.",
+        ["inlog.wachtwoord-vergeten"] = "Forgot your password?",
+        ["inlog.wachtwoord-vergeten-mislukt"] = "We could not open the browser. Go to wattzicht.nl/wachtwoord-vergeten.",
         ["inlog.wachtwoord-klopt-niet"] = "Email or password is incorrect.",
         ["inlog.adres-bestaat-al"] = "An account already exists for this address. Log in with your password.",
         ["inlog.aanmelden-lukte-niet"] = "Signing up did not work. Check your details.",
@@ -811,6 +813,8 @@ public static class TekstenEn
         ["besparen.niets-gekoppeld-uitleg"] = "Connect your inverter, battery or charger. From that day on we work out your savings.",
 
         // ---- bevestiging van het e-mailadres ----
+        ["mail.herstel.onderwerp"] = "Reset your Wattzicht password",
+        ["mail.herstel.tekst"] = "Hi,\n\nSomeone asked to reset your Wattzicht password. Use the link below to set a new one.\n\n{0}\n\nThe link works for {1} hours and can be used once. Did you not ask for this? Then do nothing; your current password keeps working.\n\nWattzicht",
         ["mail.bevestig.onderwerp"] = "Confirm your email address for Wattzicht",
         ["mail.bevestig.tekst"] = "Hi,\n\nYou created a Wattzicht account. Confirm your email address using the link below, so we know we can reach you.\n\n{0}\n\nThe link works for seven days. Did you not sign up? Then do nothing. Without confirmation the account disappears on its own.\n\nWattzicht",
         ["bevestig.gelukt-titel"] = "Your email address is confirmed",

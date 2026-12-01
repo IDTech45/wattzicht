@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -118,6 +118,7 @@ builder.Services.AddSingleton<ExternalAuthService>();
 // ontwikkelmachine, en aanmelden hoort daar niet stuk te lopen op een ontbrekend postvak.
 builder.Services.AddSingleton<IMailVerzender, SmtpMailVerzender>();
 builder.Services.AddScoped<Emailbevestiging>();
+builder.Services.AddScoped<Wachtwoordherstel>();
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>

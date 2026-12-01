@@ -1,4 +1,4 @@
-namespace Wattzicht.Shared;
+﻿namespace Wattzicht.Shared;
 
 // ---------------------------------------------------------------------------
 // Authenticatie
@@ -44,6 +44,12 @@ public sealed record RegisterRequest(
 /// <param name="Huidig">Het wachtwoord van nu; zonder dat verandert er niets.</param>
 /// <param name="Nieuw">Het nieuwe wachtwoord.</param>
 public sealed record WachtwoordWijzigenRequest(string Huidig, string Nieuw);
+
+/// <summary>Een herstelmail aanvragen. Het antwoord verklapt nooit of dit adres bestaat.</summary>
+public sealed record WachtwoordVergetenRequest(string? Email);
+
+/// <summary>Een nieuw wachtwoord zetten met de sleutel uit de herstelmail.</summary>
+public sealed record WachtwoordHerstellenRequest(string? Token, string? NieuwWachtwoord);
 
 /// <summary>Inloggen of aanmelden met een token van Google of Apple.</summary>
 /// <param name="Provider">"google" of "apple".</param>

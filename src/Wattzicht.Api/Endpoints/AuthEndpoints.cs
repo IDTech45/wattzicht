@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Wattzicht.Api.Data;
 using Wattzicht.Api.Services;
@@ -68,6 +68,19 @@ public static class AuthEndpoints
             .Produces(StatusCodes.Status200OK, contentType: "text/html")
             .ExcludeFromDescription();
 
+        // Geen RequireAuthorization, en dat is het hele punt: wie zijn wachtwoord kwijt is kan
+        // niet inloggen. De sleutel in de mail is het bewijs.
+        group.MapPost("/password/forgot", WachtwoordVergetenAsync)
+            .WithSummary("Stuurt een herstelmail, als dit adres bij ons bestaat.")
+            .Produces(StatusCodes.Status202Accepted)
+            .RequireRateLimiting(AanmeldLimiet);
+
+        group.MapPost("/password/reset", WachtwoordHerstellenAsync)
+            .WithSummary("Zet een nieuw wachtwoord met de sleutel uit de herstelmail.")
+            .Produces<AuthResponse>()
+            .ProducesValidationProblem()
+            .RequireRateLimiting(AanmeldLimiet);
+
         group.MapPost("/verify/resend", OpnieuwVersturenAsync)
             .RequireAuthorization()
             .WithSummary("Stuurt de bevestigingsmail opnieuw naar de ingelogde gebruiker.")
@@ -133,6 +146,68 @@ public static class AuthEndpoints
     }
 
     /// <summary>De bevestigingsmail nog een keer, voor wie hem kwijt is of nooit zag.</summary>
+    /// <summary>
+    /// Het adres van de wébsite, niet van deze API.
+    ///
+    /// De bevestigingslink mag naar de API wijzen, want die serveert zelf een pagina. De herstellink
+    /// niet: daar hoort een formulier bij, en dat staat in de site. Zonder deze splitsing komt de
+    /// bewoner op api.wattzicht.nl uit en ziet hij niets.
+    /// </summary>
+    internal static string SiteUrl(IConfiguration config) =>
+        (config["Site:BaseUrl"]
+         ?? config.GetSection("Cors:AllowedOrigins").Get<string[]>()?.FirstOrDefault()
+         ?? "https://wattzicht.nl").TrimEnd('/');
+
+    /// <summary>
+    /// Vraagt een herstelmail aan.
+    ///
+    /// Geeft altijd 202, ook bij een adres dat niet bestaat. Een formulier dat verklapt of iemand
+    /// klant is, is een manier om onze klantenlijst uit te lezen.
+    /// </summary>
+    private static async Task<IResult> WachtwoordVergetenAsync(
+        WachtwoordVergetenRequest request,
+        HttpRequest http,
+        IConfiguration config,
+        Wachtwoordherstel herstel,
+        CancellationToken ct)
+    {
+        await herstel.VraagAanAsync(request.Email, SiteUrl(config), http.Taal(), ct);
+        return Results.Accepted();
+    }
+
+    /// <summary>
+    /// Zet een nieuw wachtwoord en logt meteen in.
+    ///
+    /// Meteen inloggen scheelt de bewoner een scherm, en hij heeft net bewezen dat hij bij het
+    /// postvak kan: strenger worden voegt niets toe.
+    /// </summary>
+    private static async Task<IResult> WachtwoordHerstellenAsync(
+        WachtwoordHerstellenRequest request,
+        Wachtwoordherstel herstel,
+        TokenService tokens,
+        CancellationToken ct)
+    {
+        var (uitkomst, gebruiker) = await herstel.HerstelAsync(request.Token, request.NieuwWachtwoord, ct);
+
+        if (uitkomst == Wachtwoordherstel.Uitkomst.WachtwoordTeKort)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["nieuwWachtwoord"] = [$"Kies een wachtwoord van minstens {Wachtwoordherstel.MinimumLengte} tekens."],
+            });
+        }
+
+        if (uitkomst != Wachtwoordherstel.Uitkomst.Gelukt || gebruiker is null)
+        {
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["token"] = ["Deze herstellink werkt niet meer. Vraag een nieuwe aan."],
+            });
+        }
+
+        return Results.Ok(BuildResponse(gebruiker, tokens));
+    }
+
     private static async Task<IResult> OpnieuwVersturenAsync(
         HttpContext http,
         AppDbContext db,

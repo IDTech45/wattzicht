@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Wattzicht.App.Services;
@@ -151,6 +151,29 @@ public partial class LoginViewModel : BaseViewModel
                 PasswordError = Taal.T("inlog.wachtwoord-klopt-niet");
             }
         });
+    }
+
+    /// <summary>
+    /// Wachtwoord vergeten: open het webformulier.
+    ///
+    /// Bewust geen eigen scherm in de app. Het herstel loopt via een link in een mail, en die link
+    /// opent toch in een browser. Een scherm in de app zou alleen het e-mailadres vragen en daarna
+    /// hetzelfde zeggen, en dan is er een tweede plek die we moeten onderhouden.
+    /// </summary>
+    [RelayCommand]
+    private async Task WachtwoordVergetenAsync()
+    {
+        try
+        {
+            await Browser.Default.OpenAsync(
+                $"{AppConfig.SiteBaseUrl}/wachtwoord-vergeten", BrowserLaunchMode.SystemPreferred);
+        }
+        catch
+        {
+            // Geen browser is geen reden om de app te laten vallen; de bewoner kan het ook op zijn
+            // laptop doen.
+            ErrorMessage = Taal.T("inlog.wachtwoord-vergeten-mislukt");
+        }
     }
 
     /// <summary>Wisselen tussen inloggen en aanmelden, zonder van scherm te wisselen.</summary>

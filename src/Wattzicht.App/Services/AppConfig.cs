@@ -1,4 +1,4 @@
-namespace Wattzicht.App.Services;
+﻿namespace Wattzicht.App.Services;
 
 /// <summary>
 /// Centrale app-configuratie. De API-URL verschilt per build en per platform:
@@ -29,6 +29,15 @@ public static class AppConfig
 #endif
         }
     }
+
+    /// <summary>
+    /// Het adres van de website, niet van de API.
+    ///
+    /// Staat hier apart omdat het geen afgeleide van <see cref="ApiBaseUrl"/> mag zijn: in een
+    /// debugbuild wijst die naar localhost, en een herstelformulier op localhost heeft een bewoner
+    /// niets aan. De site is er altijd.
+    /// </summary>
+    public const string SiteBaseUrl = "https://wattzicht.nl";
 
     // ---- Firebase (pushmeldingen, Android) ----
     // Eigen Firebase-project 'wattzicht' (los van LaadCash), Android-app nl.wattzicht.app.

@@ -65,6 +65,21 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Account verwijderen – Wattzicht' },
   },
   {
+    // Wachtwoord vergeten. Twee losse schermen omdat het twee momenten zijn: eerst vraag je de
+    // mail aan, daarna klik je uren later de link aan. Allebei zonder inloggen, want dat is nu
+    // juist het probleem.
+    path: '/wachtwoord-vergeten',
+    name: 'wachtwoord-vergeten',
+    component: () => import('@/views/WachtwoordVergetenView.vue'),
+    meta: { title: 'Wachtwoord vergeten' },
+  },
+  {
+    path: '/wachtwoord-herstellen',
+    name: 'wachtwoord-herstellen',
+    component: () => import('@/views/WachtwoordHerstellenView.vue'),
+    meta: { title: 'Nieuw wachtwoord kiezen' },
+  },
+  {
     path: '/portal/login',
     name: 'portal-login',
     component: () => import('@/views/portal/LoginView.vue'),

@@ -1,4 +1,4 @@
-using System.Collections.Frozen;
+﻿using System.Collections.Frozen;
 
 namespace Wattzicht.Shared.Taal;
 
@@ -243,6 +243,8 @@ public static class TekstenNl
         ["inlog.al-een-account"] = "Heb je al een account? Inloggen",
         ["inlog.nog-geen-account"] = "Nog geen account? Maak er een aan",
         ["inlog.account-niet-geaccepteerd"] = "Dat account is niet geaccepteerd. Probeer het opnieuw, of meld je aan met je e-mailadres.",
+        ["inlog.wachtwoord-vergeten"] = "Wachtwoord vergeten?",
+        ["inlog.wachtwoord-vergeten-mislukt"] = "We konden de browser niet openen. Ga naar wattzicht.nl/wachtwoord-vergeten.",
         ["inlog.wachtwoord-klopt-niet"] = "E-mail of wachtwoord klopt niet.",
         ["inlog.adres-bestaat-al"] = "Op dit adres bestaat al een account. Log in met je wachtwoord.",
         ["inlog.aanmelden-lukte-niet"] = "Aanmelden lukte niet. Controleer je gegevens.",
@@ -822,6 +824,8 @@ public static class TekstenNl
         ["besparen.niets-gekoppeld-uitleg"] = "Koppel je omvormer, batterij of laadpaal. Vanaf die dag rekenen we je besparing uit.",
 
         // ---- bevestiging van het e-mailadres ----
+        ["mail.herstel.onderwerp"] = "Je wachtwoord voor Wattzicht opnieuw instellen",
+        ["mail.herstel.tekst"] = "Hoi,\n\nEr is gevraagd om je wachtwoord voor Wattzicht opnieuw in te stellen. Dat doe je via onderstaande link.\n\n{0}\n\nDe link werkt {1} uur en kan één keer gebruikt worden. Heb je dit niet gevraagd? Doe dan niets; je huidige wachtwoord blijft gewoon werken.\n\nWattzicht",
         ["mail.bevestig.onderwerp"] = "Bevestig je e-mailadres voor Wattzicht",
         ["mail.bevestig.tekst"] = "Hoi,\n\nJe hebt een Wattzicht-account aangemaakt. Bevestig je e-mailadres via onderstaande link, dan weten we zeker dat we je kunnen bereiken.\n\n{0}\n\nDe link werkt zeven dagen. Heb je je niet aangemeld? Doe dan niets. Zonder bevestiging verdwijnt het account vanzelf.\n\nWattzicht",
         ["bevestig.gelukt-titel"] = "Je e-mailadres is bevestigd",

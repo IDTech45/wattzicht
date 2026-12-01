@@ -67,6 +67,8 @@ async function submit() {
       </button>
 
       <p class="wz-help">
+        <RouterLink to="/wachtwoord-vergeten">Wachtwoord vergeten?</RouterLink>
+        <br />
         Nog geen account? <RouterLink to="/installateurs#demo">Plan een demo</RouterLink>.
         <br />
         <RouterLink to="/">Terug naar de site</RouterLink>

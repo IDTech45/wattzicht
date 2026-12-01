@@ -392,6 +392,31 @@ export function login(body: LoginRequest): Promise<LoginResponse> {
   })
 }
 
+// ---- Wachtwoord vergeten ----
+
+/**
+ * Vraagt een herstelmail aan.
+ *
+ * Geeft altijd zonder fout terug, ook als het adres niet bestaat. Dat is met opzet: een scherm dat
+ * verklapt wie er klant is, is een manier om onze klantenlijst uit te lezen.
+ */
+export function wachtwoordVergeten(email: string): Promise<void> {
+  return request<void>('/auth/password/forgot', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+    auth: false,
+  })
+}
+
+/** Zet een nieuw wachtwoord met de sleutel uit de mail; het antwoord logt meteen in. */
+export function wachtwoordHerstellen(token: string, nieuwWachtwoord: string): Promise<LoginResponse> {
+  return request<LoginResponse>('/auth/password/reset', {
+    method: 'POST',
+    body: JSON.stringify({ token, nieuwWachtwoord }),
+    auth: false,
+  })
+}
+
 // ---- Koppelen (bewoner) ----
 
 export interface RegisterRequest {

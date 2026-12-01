@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 
 namespace Wattzicht.Api.Data;
 
@@ -225,6 +225,13 @@ public static class SchemaUpgrades
         """ALTER TABLE users ADD COLUMN IF NOT EXISTS "VerifyTokenExpiresAt" timestamp with time zone NULL""",
         """ALTER TABLE users ADD COLUMN IF NOT EXISTS "VerifyMailSentAt" timestamp with time zone NULL""",
         """CREATE INDEX IF NOT EXISTS ix_users_verify_token ON users ("VerifyTokenHash")""",
+
+        // 2026-12: wachtwoord vergeten. Eigen sleutel, los van de bevestigingssleutel, want die
+        // twee mogen elkaar niet overschrijven.
+        """ALTER TABLE users ADD COLUMN IF NOT EXISTS "ResetTokenHash" character varying(64) NULL""",
+        """ALTER TABLE users ADD COLUMN IF NOT EXISTS "ResetTokenExpiresAt" timestamp with time zone NULL""",
+        """ALTER TABLE users ADD COLUMN IF NOT EXISTS "ResetMailSentAt" timestamp with time zone NULL""",
+        """CREATE INDEX IF NOT EXISTS ix_users_reset_token ON users ("ResetTokenHash")""",
 
         // Iedereen die er op de dag van invoeren al was telt als bevestigd. Zij hebben nooit een
         // mail kunnen krijgen, en wie bestaat mag niet buitengesloten of opgeruimd raken door een
