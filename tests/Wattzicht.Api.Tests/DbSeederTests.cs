@@ -32,7 +32,7 @@ public sealed class DbSeederTests
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         // De installateur zelf mag er wel staan: dat is geen inlog, alleen een rij met naam en logo.
-        Assert.True(await db.Installers.IgnoreQueryFilters().AnyAsync(i => i.Id == DbSeeder.VoorbeeldInstallateurId));
+        Assert.True(await db.Installers.IgnoreQueryFilters().AnyAsync(i => i.Id == DbSeeder.TripleEnergieId));
         Assert.Empty(await db.Users.IgnoreQueryFilters().ToListAsync());
     }
 
@@ -342,13 +342,12 @@ public sealed class DbSeederTests
     }
 
     /// <summary>
-    /// De voorbeeldinstallateur heette tot 01-12-2026 "Triple Energie": een bestaand bedrijf, met
-    /// hun logo van hun eigen site en een adres op hun eigen domein, terwijl er niets getekend was.
-    /// Op de servers die al draaien staat die rij er nog, en die moet bij de eerste start opgeruimd
-    /// worden. De sleutel blijft dezelfde, anders raakt de demo-woning eronder los.
+    /// Op 01-12-2026 is de eerste testinstallateur een paar uur lang hernoemd naar een anonieme
+    /// voorbeeldrij, op een verkeerde aanname. Triple Energie hoort er gewoon te staan. Servers die
+    /// in dat venster draaiden moeten bij de eerste start weer goed komen.
     /// </summary>
     [Fact]
-    public async Task Een_oude_rij_met_een_echte_bedrijfsnaam_wordt_hernoemd()
+    public async Task Een_rij_die_hernoemd_was_komt_weer_goed()
     {
         var dbNaam = Guid.NewGuid().ToString();
         await using (var eerder = Bouw("Production", new Dictionary<string, string?>(), dbNaam))
@@ -356,13 +355,17 @@ public sealed class DbSeederTests
             var db = eerder.GetRequiredService<AppDbContext>();
             db.Installers.Add(new Installer
             {
-                Id = DbSeeder.VoorbeeldInstallateurId,
-                Name = "Triple Energie",
-                Slug = "triple-energie",
-                LogoUrl = "https://www.triple-energie.nl/logo.png",
-                QuoteUrl = "https://www.triple-energie.nl/offerte",
-                ContactEmail = "info@triple-energie.nl",
-                City = "Enschede",
+                Id = DbSeeder.TripleEnergieId,
+                Name = "Voorbeeld Installatietechniek",
+                Slug = "voorbeeld",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+            db.Users.Add(new User
+            {
+                Id = Guid.NewGuid(),
+                Email = "installateur@wattzicht.nl",
+                Role = UserRole.Installer,
+                InstallerId = DbSeeder.TripleEnergieId,
                 CreatedAt = DateTimeOffset.UtcNow,
             });
             await db.SaveChangesAsync();
@@ -372,117 +375,18 @@ public sealed class DbSeederTests
         await DbSeeder.SeedAsync(services);
 
         using var scope = services.CreateScope();
-        var na = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Installers
-            .IgnoreQueryFilters()
-            .SingleAsync(i => i.Id == DbSeeder.VoorbeeldInstallateurId);
+        var db2 = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var rij = await db2.Installers.IgnoreQueryFilters().SingleAsync(i => i.Id == DbSeeder.TripleEnergieId);
 
-        Assert.Equal(DbSeeder.VoorbeeldInstallateurNaam, na.Name);
-        Assert.Equal(DbSeeder.VoorbeeldInstallateurSlug, na.Slug);
+        Assert.Equal("Triple Energie", rij.Name);
+        Assert.Equal(DbSeeder.TripleEnergieSlug, rij.Slug);
+        Assert.Equal(DbSeeder.TripleEnergieLogoUrl, rij.LogoUrl);
 
-        // Logo, offertelink en adres wijzen allemaal naar hun domein. Blijft daar iets van staan,
-        // dan staat hun merk nog steeds in de app van een bewoner.
-        Assert.Null(na.LogoUrl);
-        Assert.Null(na.QuoteUrl);
-        Assert.Null(na.ContactEmail);
-    }
-
-    /// <summary>
-    /// En het account om mee te oefenen hoort op ons eigen domein te staan, niet op dat van een
-    /// bedrijf dat er niets mee te maken heeft.
-    /// </summary>
-    [Fact]
-    public void Het_installateursaccount_staat_op_ons_eigen_domein()
-    {
-        Assert.EndsWith("@wattzicht.nl", DbSeeder.InstallerEmail);
-    }
-
-    /// <summary>
-    /// Het oefenaccount stond op het domein van een echt bedrijf. Dat moet weg, maar alleen als de
-    /// vervanger op ons eigen domein er al staat: anders is er ineens geen installateursaccount
-    /// meer om mee te oefenen.
-    /// </summary>
-    [Fact]
-    public async Task Het_oude_account_op_een_vreemd_domein_gaat_weg()
-    {
-        var dbNaam = Guid.NewGuid().ToString();
-        await using (var eerder = Bouw("Production", new Dictionary<string, string?>(), dbNaam))
-        {
-            var db = eerder.GetRequiredService<AppDbContext>();
-            db.Installers.Add(new Installer
-            {
-                Id = DbSeeder.VoorbeeldInstallateurId,
-                Name = "Triple Energie",
-                Slug = "triple-energie",
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
-            db.Users.Add(new User
-            {
-                Id = Guid.NewGuid(),
-                Email = "installateur@triple-energie.nl",
-                Role = UserRole.Installer,
-                InstallerId = DbSeeder.VoorbeeldInstallateurId,
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
-            db.Users.Add(new User
-            {
-                Id = Guid.NewGuid(),
-                Email = DbSeeder.InstallerEmail,
-                Role = UserRole.Installer,
-                InstallerId = DbSeeder.VoorbeeldInstallateurId,
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
-            await db.SaveChangesAsync();
-        }
-
-        await using var services = Bouw("Production", new Dictionary<string, string?>(), dbNaam);
-        await DbSeeder.SeedAsync(services);
-
-        using var scope = services.CreateScope();
-        var users = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
-            .IgnoreQueryFilters().Select(u => u.Email).ToListAsync();
-
-        Assert.DoesNotContain("installateur@triple-energie.nl", users);
-        Assert.Contains(DbSeeder.InstallerEmail, users);
-    }
-
-    /// <summary>
-    /// En zonder vervanger blijft hij staan. Een opruiming die het laatste installateursaccount
-    /// weggooit is erger dan het adres dat er even blijft staan.
-    /// </summary>
-    [Fact]
-    public async Task Zonder_vervanger_blijft_het_oude_account_staan()
-    {
-        var dbNaam = Guid.NewGuid().ToString();
-        await using (var eerder = Bouw("Production", new Dictionary<string, string?>(), dbNaam))
-        {
-            var db = eerder.GetRequiredService<AppDbContext>();
-            db.Installers.Add(new Installer
-            {
-                Id = DbSeeder.VoorbeeldInstallateurId,
-                Name = "Triple Energie",
-                Slug = "triple-energie",
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
-            db.Users.Add(new User
-            {
-                Id = Guid.NewGuid(),
-                Email = "installateur@triple-energie.nl",
-                Role = UserRole.Installer,
-                InstallerId = DbSeeder.VoorbeeldInstallateurId,
-                CreatedAt = DateTimeOffset.UtcNow,
-            });
-            await db.SaveChangesAsync();
-        }
-
-        // Geen Seed:InstallerPassword, dus de seeder maakt de vervanger niet aan.
-        await using var services = Bouw("Production", new Dictionary<string, string?>(), dbNaam);
-        await DbSeeder.SeedAsync(services);
-
-        using var scope = services.CreateScope();
-        var users = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users
-            .IgnoreQueryFilters().Select(u => u.Email).ToListAsync();
-
-        Assert.Contains("installateur@triple-energie.nl", users);
+        // Hernoemen en niet opnieuw aanmaken: anders staan er twee accounts naast elkaar en werkt
+        // het wachtwoord dat er al op zat niet meer.
+        var accounts = await db2.Users.IgnoreQueryFilters()
+            .Where(u => u.Role == UserRole.Installer).Select(u => u.Email).ToListAsync();
+        Assert.Equal([DbSeeder.InstallerEmail], accounts);
     }
 
     private static ServiceProvider Bouw(string environment, Dictionary<string, string?> settings, string? dbName = null)

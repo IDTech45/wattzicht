@@ -6,7 +6,7 @@ namespace Wattzicht.Api.Services;
 ///
 /// Dit staat apart omdat het eerder mis ging op het beheerpaneel: daar stond gewoon alle huishoudens
 /// maal twee euro. Dat is op twee punten verkeerd. De eerste vijftig zijn gratis, en een huishouden
-/// dat zich aanmeldde maar nooit een apparaat koppelde is geen actieve klant. Een installateur met
+/// dat zich aanmeldde maar nooit een apparaat koppelde is geen actieve klant. Triple Energie met
 /// één klant zag zo twee euro omzet staan die niemand kon factureren.
 /// </summary>
 public static class Billing

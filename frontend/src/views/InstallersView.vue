@@ -8,6 +8,8 @@ import { useLeadsStore } from '@/stores/leads'
 import { partners } from '@/utils/partners'
 import FaqList from '@/components/FaqList.vue'
 
+const featured = partners[0]!
+
 const leads = useLeadsStore()
 
 const form = reactive({
@@ -117,15 +119,13 @@ const vragen = [
         </div>
       </div>
       <div class="top__phone">
-        <!-- "Jouw bedrijf" en niet onze eigen naam: dit is de pagina waar een installateur moet
-             zien dat zijn merk erin komt, niet het onze. -->
-        <PhonePreview name="Jouw bedrijf" />
-        <p class="top__caption">Wattzicht bij een klant, met jouw bedrijf erin.</p>
+        <PhonePreview :name="featured.name" />
+        <p class="top__caption">Wattzicht bij een klant van Triple Energie in Enschede.</p>
       </div>
     </div>
   </section>
 
-  <section v-if="partners.length" class="wz-section partners" aria-labelledby="partners-title">
+  <section class="wz-section partners" aria-labelledby="partners-title">
     <div class="wz-wrap partners__row">
       <p id="partners-title" class="wz-kicker partners__label">Installateurs die met Wattzicht werken</p>
       <ul class="partners__list">

@@ -9,7 +9,7 @@ public sealed class Installer
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
 
-    /// <summary>Korte code voor in links en bij registratie, bijvoorbeeld <c>voorbeeld</c>.</summary>
+    /// <summary>Korte code voor in links en bij registratie, bijvoorbeeld <c>triple-energie</c>.</summary>
     public string Slug { get; set; } = string.Empty;
 
     /// <summary>Logo als https-link of <c>data:image/...;base64,</c>-URL.</summary>
@@ -44,7 +44,7 @@ public sealed class Installer
     /// <summary>
     /// Wat deze installateur betaalt: <c>free</c> of <c>per_household</c>.
     ///
-    /// Op <c>free</c> betaalt de installateur niets en levert hij in ruil klanten; zijn bewoners
+    /// Triple Energie staat op <c>free</c> en betaalt niets; die levert in ruil klanten. Hun bewoners
     /// krijgen twaalf maanden Plus cadeau. Bij <c>per_household</c> loopt het abonnement van de
     /// bewoner door zolang hij klant is, en zien we per maand wat er te factureren valt.
     /// </summary>

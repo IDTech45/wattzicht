@@ -3,8 +3,8 @@ namespace Wattzicht.Api.Services;
 /// <summary>
 /// Wat een installateur betaalt.
 ///
-/// Een installateur die niets betaalt levert in ruil klanten. Zoiets is geen tijdelijke coulance
-/// maar een afspraak, dus het staat als modus op de installateur en niet als korting.
+/// Triple Energie is de eerste en betaalt niets: die levert in ruil klanten. Dat is geen tijdelijke
+/// coulance maar de afspraak, dus het staat als modus op de installateur en niet als korting.
 /// </summary>
 public static class InstallerBillingMode
 {

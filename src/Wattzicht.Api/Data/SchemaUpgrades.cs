@@ -166,8 +166,8 @@ public static class SchemaUpgrades
         // afgelopen periodes gewoon staan als geschiedenis.
         """CREATE UNIQUE INDEX IF NOT EXISTS ux_subscriptions_een_actief ON subscriptions ("HouseholdId") WHERE "Status" = 'active'""",
 
-        // 2026-11: wat een installateur betaalt. Bestaande installateurs staan op free, want met
-        // niemand is er al iets anders afgesproken.
+        // 2026-11: wat een installateur betaalt. Bestaande installateurs staan op free; dat is de
+        // afspraak met Triple Energie en voor de rest is er nog niets afgesproken.
         """ALTER TABLE installers ADD COLUMN IF NOT EXISTS "BillingMode" character varying(20) NOT NULL DEFAULT 'free'""",
         """ALTER TABLE installers ADD COLUMN IF NOT EXISTS "PricePerHousehold" numeric(10,2) NOT NULL DEFAULT 1.25""",
 
