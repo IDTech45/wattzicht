@@ -140,10 +140,13 @@ public sealed class DbSeederTests
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+        // In Development geldt de terugvaloptie voor alle wachtwoorden, dus hier staan twee woningen:
+        // de demo-woning en de beoordelingswoning voor de appwinkels, elk met drie apparaten. Het gaat
+        // er hier om dat een tweede ronde niets verdubbelt.
         Assert.Single(await db.Installers.IgnoreQueryFilters().ToListAsync());
-        Assert.Single(await db.Households.IgnoreQueryFilters().ToListAsync());
-        Assert.Equal(3, await db.Devices.IgnoreQueryFilters().CountAsync());
-        Assert.Equal(3, await db.Users.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(2, await db.Households.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(6, await db.Devices.IgnoreQueryFilters().CountAsync());
+        Assert.Equal(4, await db.Users.IgnoreQueryFilters().CountAsync());
     }
 
     [Fact]
@@ -387,6 +390,107 @@ public sealed class DbSeederTests
         var accounts = await db2.Users.IgnoreQueryFilters()
             .Where(u => u.Role == UserRole.Installer).Select(u => u.Email).ToListAsync();
         Assert.Equal([DbSeeder.InstallerEmail], accounts);
+    }
+
+    // ---- Het beoordelingsaccount voor Apple en Google ----
+    //
+    // Tot 03-12-2026 kreeg de reviewer van Google het demo-account mee. Dat account hangt aan
+    // Seed:Demo, een schakelaar die bestaat om een verzonnen huishouden buiten het portal van een
+    // installateur te houden en die op productie dus uit staat. Een beoordelingsaccount hoort daar
+    // niet van af te hangen: zet iemand die schakelaar om, dan staat de reviewer voor een dichte deur.
+
+    [Fact]
+    public async Task Het_beoordelingsaccount_komt_er_ook_als_de_demo_uit_staat()
+    {
+        await using var services = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:Demo"] = "false",
+            ["Seed:ReviewPassword"] = "een-echt-ingesteld-wachtwoord",
+        });
+
+        await DbSeeder.SeedAsync(services);
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var account = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Email == DbSeeder.ReviewEmail);
+        Assert.Equal(UserRole.Resident, account.Role);
+        Assert.Equal(DbSeeder.ReviewHouseholdId, account.HouseholdId);
+
+        // En met apparaten, anders kijkt de reviewer naar een leeg dashboard.
+        Assert.Equal(3, await db.Devices.IgnoreQueryFilters()
+            .CountAsync(d => d.HouseholdId == DbSeeder.ReviewHouseholdId));
+        Assert.False(await db.Households.IgnoreQueryFilters()
+            .AnyAsync(h => h.Id == DbSeeder.DemoHouseholdId), "de demo-woning hoort hier niet te staan");
+    }
+
+    [Fact]
+    public async Task De_installateur_ziet_de_beoordelingswoning_niet_in_zijn_portal()
+    {
+        await using var services = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:ReviewPassword"] = "een-echt-ingesteld-wachtwoord",
+        });
+
+        await DbSeeder.SeedAsync(services);
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var woning = await db.Households.IgnoreQueryFilters().SingleAsync(h => h.Id == DbSeeder.ReviewHouseholdId);
+        Assert.False(woning.InstallerAccessGranted);
+    }
+
+    [Fact]
+    public async Task Zonder_ingesteld_wachtwoord_komt_er_geen_beoordelingsaccount()
+    {
+        await using var services = Bouw("Production", new Dictionary<string, string?>());
+
+        await DbSeeder.SeedAsync(services);
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.False(await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == DbSeeder.ReviewEmail));
+    }
+
+    [Fact]
+    public async Task Een_wachtwoord_uit_de_broncode_telt_niet_als_wachtwoord()
+    {
+        // Wie "Review1234!" invult denkt iets dicht te zetten maar laat het open: dat staat in deze
+        // repo en in elke kopie ervan.
+        await using var services = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:ReviewPassword"] = "Review1234!",
+        });
+
+        await DbSeeder.SeedAsync(services);
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.False(await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == DbSeeder.ReviewEmail));
+    }
+
+    [Fact]
+    public async Task Een_tweede_ronde_maakt_geen_tweede_beoordelingsaccount()
+    {
+        var naam = Guid.NewGuid().ToString();
+        var instellingen = new Dictionary<string, string?>
+        {
+            ["Seed:ReviewPassword"] = "een-echt-ingesteld-wachtwoord",
+        };
+
+        await using (var eerste = Bouw("Production", instellingen, naam)) await DbSeeder.SeedAsync(eerste);
+        await using var tweede = Bouw("Production", instellingen, naam);
+        await DbSeeder.SeedAsync(tweede);
+
+        using var scope = tweede.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.Equal(1, await db.Users.IgnoreQueryFilters().CountAsync(u => u.Email == DbSeeder.ReviewEmail));
+        Assert.Equal(3, await db.Devices.IgnoreQueryFilters()
+            .CountAsync(d => d.HouseholdId == DbSeeder.ReviewHouseholdId));
     }
 
     private static ServiceProvider Bouw(string environment, Dictionary<string, string?> settings, string? dbName = null)

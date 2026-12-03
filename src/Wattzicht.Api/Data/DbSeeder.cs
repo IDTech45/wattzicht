@@ -28,6 +28,10 @@ public static class DbSeeder
     public const string DemoEmail = "demo@wattzicht.nl";
     public const string InstallerEmail = "installateur@triple-energie.nl";
 
+    /// <summary>De woning en het account waarmee Apple en Google de app beoordelen.</summary>
+    public static readonly Guid ReviewHouseholdId = new("33333333-3333-4333-8333-333333333333");
+    public const string ReviewEmail = "appreview@wattzicht.nl";
+
     /// <summary>
     /// Het beheeraccount van Wattzicht zelf als er niets is ingesteld. Een ander adres kies je met
     /// <c>Seed:AdminAccount</c>; het wachtwoord komt uit <c>Seed:AdminPassword</c>.
@@ -39,7 +43,8 @@ public static class DbSeeder
     /// invult, denkt iets dicht te zetten maar laat het open: ze staan in de git-geschiedenis en in elke
     /// kopie van deze repo. Buiten Development weigeren we ze daarom.
     /// </summary>
-    private static readonly string[] BekendeWachtwoorden = ["Admin123!", "Installateur123!", "Demo1234!"];
+    private static readonly string[] BekendeWachtwoorden =
+        ["Admin123!", "Installateur123!", "Demo1234!", "Review1234!"];
 
     /// <summary>Logo van Triple Energie (van hun eigen site) tot ze er zelf een uploaden in het portal.</summary>
     public const string TripleEnergieLogoUrl = "https://www.triple-energie.nl/wp-content/uploads/2025/04/Triple-energie-logo-768x351.png";
@@ -163,6 +168,14 @@ public static class DbSeeder
         var demoPassword = Wachtwoord(config, "Seed:DemoPassword", "Demo1234!", devFallback, logger, DemoEmail);
         await ZetWachtwoordOpnieuwAsync(db, DemoEmail, demoPassword is null ? null : Ingesteld(config, "Seed:DemoPassword"), hasher, logger, ct);
 
+        // Het beoordelingsaccount voor de appwinkels. Dit staat met opzet los van Seed:Demo: Apple en
+        // Google willen allebei een werkende login om de app te kunnen beoordelen, en juist op de
+        // omgeving waar zij kijken staat de demo-schakelaar uit. Tot nu toe kreeg de reviewer van
+        // Google daarom het demo-account mee, een account dat afhangt van een schakelaar die ergens
+        // anders voor bedoeld is; zet iemand die uit, dan staat de reviewer voor een dicht deur.
+        await ZetBeoordelingsaccountAsync(db, config, hasher, protector, installer.Id, now,
+            devFallback, logger, ct);
+
         if (!metDemo)
         {
             // Geen demo-woning op een echte omgeving: een installateur moet in zijn portal alleen zijn
@@ -264,6 +277,101 @@ public static class DbSeeder
         }
 
         await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Het account waarmee Apple en Google de app beoordelen: een woning met Demo-apparaten, zodat de
+    /// reviewer een gevuld scherm ziet in plaats van een leeg dashboard.
+    ///
+    /// Drie dingen liggen hier vast.
+    ///
+    /// Het hangt niet aan <c>Seed:Demo</c>. Die schakelaar bestaat om een verzonnen huishouden buiten
+    /// het portal van een installateur te houden en staat op productie dus uit, precies op de omgeving
+    /// waar de reviewer kijkt.
+    ///
+    /// De installateur ziet deze woning niet: <c>InstallerAccessGranted</c> blijft uit. Een huishouden
+    /// moet bij een installateur horen (de kolom is verplicht), maar zonder toestemming komt hij niet
+    /// in hun portal te staan. Dat is de hele reden dat de demo-woning daar niet terecht mocht komen.
+    ///
+    /// Zonder <c>Seed:ReviewPassword</c> gebeurt er niets. Een beoordelingsaccount met een wachtwoord
+    /// uit deze broncode is geen beoordelingsaccount maar een open deur: iedereen die de app downloadt
+    /// kan die repo ook lezen.
+    /// </summary>
+    private static async Task ZetBeoordelingsaccountAsync(AppDbContext db, IConfiguration config,
+        PasswordHasher hasher, CredentialProtector protector, Guid installerId, DateTimeOffset now,
+        bool devFallback, ILogger logger, CancellationToken ct)
+    {
+        var wachtwoord = Wachtwoord(config, "Seed:ReviewPassword", "Review1234!", devFallback, logger, ReviewEmail);
+
+        // Een bestaand account volgt de instelling, net als bij de beheerder. Anders blijft het
+        // wachtwoord staan waarmee het ooit is aangemaakt en wijst de instelling naar niets.
+        await ZetWachtwoordOpnieuwAsync(db, ReviewEmail, Ingesteld(config, "Seed:ReviewPassword"), hasher, logger, ct);
+
+        if (wachtwoord is null)
+        {
+            logger.LogInformation("Beoordelingsaccount overgeslagen: Seed:ReviewPassword niet ingesteld.");
+            return;
+        }
+
+        if (await db.Households.IgnoreQueryFilters().AnyAsync(h => h.Id == ReviewHouseholdId, ct)) return;
+
+        db.Households.Add(new Household
+        {
+            Id = ReviewHouseholdId,
+            Name = "Beoordelingswoning",
+            PostalCode = "7511",
+            City = "Enschede",
+            InstallerId = installerId,
+            InstallerAccessGranted = false,
+            InstallerAccessChangedAt = now,
+            CreatedAt = now
+        });
+
+        db.Users.Add(new User
+        {
+            Id = Guid.NewGuid(),
+            Email = ReviewEmail,
+            PasswordHash = hasher.Hash(wachtwoord),
+            Role = UserRole.Resident,
+            HouseholdId = ReviewHouseholdId,
+            InstallerId = installerId,
+            CreatedAt = now
+        });
+
+        db.Tariffs.Add(new Tariff
+        {
+            Id = Guid.NewGuid(),
+            HouseholdId = ReviewHouseholdId,
+            ValidFrom = new DateOnly(2025, 1, 1),
+            ImportPricePerKwh = 0.28m,
+            ExportPricePerKwh = 0.08m,
+            IsDynamic = false,
+            PublicChargingPricePerKwh = 0.59m
+        });
+
+        var credentials = protector.Protect(new Dictionary<string, string> { ["mode"] = "demo" });
+        db.Devices.AddRange(
+            new Device
+            {
+                Id = Guid.NewGuid(), HouseholdId = ReviewHouseholdId, Type = DeviceType.Inverter,
+                Brand = DeviceBrand.Demo, Name = "Omvormer 4,2 kWp", ExternalId = "REVIEW-INV-001",
+                EncryptedCredentials = credentials, CreatedAt = now
+            },
+            new Device
+            {
+                Id = Guid.NewGuid(), HouseholdId = ReviewHouseholdId, Type = DeviceType.Battery,
+                Brand = DeviceBrand.Demo, Name = "Thuisbatterij 5 kWh", ExternalId = "REVIEW-BAT-001",
+                EncryptedCredentials = credentials, CreatedAt = now
+            },
+            new Device
+            {
+                Id = Guid.NewGuid(), HouseholdId = ReviewHouseholdId, Type = DeviceType.Charger,
+                Brand = DeviceBrand.Demo, Name = "Laadpaal 11 kW", ExternalId = "REVIEW-CHG-001",
+                EncryptedCredentials = credentials, CreatedAt = now
+            });
+
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Beoordelingsaccount voor de appwinkels aangemaakt ({Email}).", ReviewEmail);
     }
 
     /// <summary>
