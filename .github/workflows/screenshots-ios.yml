@@ -1,0 +1,158 @@
+name: screenshots-ios
+
+# Maakt de schermafbeeldingen die de App Store van ons eist, op een iPhone-simulator.
+#
+# Waarom dit bestaat: op 04-12-2026 stond Wattzicht klaar voor indienen met alles ingevuld, maar met
+# nul schermafbeeldingen. Apple laat niets door zonder minstens een iPhone-screenshot in het juiste
+# formaat, en die maak je niet op Windows. Deze workflow start een simulator op een Mac van GitHub,
+# logt in met het beoordelingsaccount en schiet de schermen.
+#
+# De app wordt NIET ondertekend: voor een simulator hoeft dat niet, dus hier zijn geen certificaten
+# of profielen nodig. Dat scheelt de helft van de ellende uit release-ios.yml.
+#
+# Benodigde geheimen (Settings -> Secrets and variables -> Actions):
+#   WATTZICHT_REVIEW_EMAIL     het beoordelingsaccount, normaal appreview@wattzicht.nl
+#   WATTZICHT_REVIEW_PASSWORD  het wachtwoord daarvan; hetzelfde dat in Dokploy als
+#                              Seed__ReviewPassword staat en dat je bij Apple invult
+#
+# Werkt het inloggen niet, dan stopt de workflow NIET: hij schiet wat hij heeft en zet het alsnog
+# klaar als artefact. Dan heb je in elk geval het beginscherm en zie je in het log waar het strandde.
+on:
+  workflow_dispatch:
+    inputs:
+      toestel:
+        description: 'Simulator-toestel. iPhone 16 Pro geeft 1206x2622, iPhone 16 Pro Max geeft 1320x2868.'
+        default: 'iPhone 16 Pro'
+        type: string
+
+jobs:
+  schermen:
+    runs-on: macos-26
+    timeout-minutes: 60
+
+    env:
+      BUNDLE_ID: nl.wattzicht.app
+      TOESTEL: ${{ inputs.toestel }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: MAUI iOS-workload
+        run: dotnet workload install maui-ios
+
+      # Zelfde afweging als in release-ios.yml: de Xcode kiezen die bij het iOS-pakket van .NET 9
+      # hoort, niet simpelweg de nieuwste. Verandert dat nummer daar, verander het hier ook.
+      - name: De juiste Xcode kiezen
+        env:
+          XCODE_VERSIE: '26.5'
+        run: |
+          KEUZE=""
+          for KANDIDAAT in /Applications/Xcode*.app; do
+            PLIST="$KANDIDAAT/Contents/version.plist"
+            HUIDIG=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST" 2>/dev/null || true)
+            echo "  $KANDIDAAT -> ${HUIDIG:-onbekend}"
+            case "$HUIDIG" in
+              "$XCODE_VERSIE"|"$XCODE_VERSIE".*) KEUZE="$KANDIDAAT" ;;
+            esac
+          done
+          if [ -z "$KEUZE" ]; then
+            KEUZE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+            echo "::warning title=Xcode $XCODE_VERSIE staat er niet::Val terug op $KEUZE."
+          fi
+          sudo xcode-select -s "$KEUZE/Contents/Developer"
+          xcodebuild -version
+
+      # Een simulatorbuild draait op de architectuur van de Mac zelf. De runners zijn Apple Silicon,
+      # dus iossimulator-arm64. Ondertekenen staat uit; een simulator vraagt er niet om en met een
+      # lege sleutel gaat MAUI niet alsnog in de sleutelbos zoeken.
+      - name: App bouwen voor de simulator
+        run: |
+          dotnet build src/Wattzicht.App/Wattzicht.App.csproj \
+            -c Release \
+            -f net9.0-ios \
+            -p:IosOnly=true \
+            -p:RuntimeIdentifier=iossimulator-arm64 \
+            -p:CodesignKey= \
+            -p:CodesignProvision= \
+            -p:EnableCodeSigning=false
+
+          APP=$(find src/Wattzicht.App/bin -name "*.app" -type d | head -1)
+          if [ -z "$APP" ]; then
+            echo "::error title=Geen .app gevonden::De build leverde niets op om te installeren."
+            exit 1
+          fi
+          echo "APP_PAD=$APP" >> $GITHUB_ENV
+          echo "Gebouwd: $APP"
+
+      - name: Simulator starten
+        run: |
+          echo "Beschikbare toestellen:"
+          xcrun simctl list devices available | sed -n '1,60p'
+
+          UDID=$(xcrun simctl list devices available -j \
+            | python3 -c "
+import json,sys,os
+naam = os.environ['TOESTEL']
+data = json.load(sys.stdin)['devices']
+for runtime, toestellen in data.items():
+    for t in toestellen:
+        if t['name'] == naam:
+            print(t['udid']); raise SystemExit
+")
+          if [ -z "$UDID" ]; then
+            echo "::error title=Toestel niet gevonden::$TOESTEL staat niet op deze machine. Kies er een uit de lijst hierboven."
+            exit 1
+          fi
+          echo "SIM_UDID=$UDID" >> $GITHUB_ENV
+
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          # Nederlands, want de schermafbeeldingen gaan naar de Nederlandse winkelpagina.
+          xcrun simctl spawn "$UDID" defaults write .GlobalPreferences AppleLanguages -array nl-NL
+          xcrun simctl spawn "$UDID" defaults write .GlobalPreferences AppleLocale -string nl_NL
+          # De statusbalk vastzetten: volle batterij, vol bereik, negen uur. Zo ziet elke screenshot
+          # er hetzelfde uit en staat er geen half leeg batterijtje op je winkelpagina.
+          xcrun simctl status_bar "$UDID" override \
+            --time "9:41" --batteryState charged --batteryLevel 100 \
+            --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3
+
+      - name: idb installeren
+        run: |
+          brew tap facebook/fb
+          brew install idb-companion
+          pipx install fb-idb || pip3 install --break-system-packages fb-idb
+          idb --help >/dev/null 2>&1 || true
+
+      - name: App installeren en starten
+        run: |
+          xcrun simctl install "$SIM_UDID" "$APP_PAD"
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          sleep 12
+
+      # Het aansturen gebeurt op AutomationId en niet op coordinaten. idb geeft de hele
+      # toegankelijkheidsboom terug, inclusief de plek van elk element, dus zoeken we het element op
+      # naam op en rekenen we het midden uit. Verschuift de knop, dan blijft dit werken.
+      - name: Inloggen en schermen schieten
+        continue-on-error: true
+        env:
+          REVIEW_EMAIL: ${{ secrets.WATTZICHT_REVIEW_EMAIL }}
+          REVIEW_WACHTWOORD: ${{ secrets.WATTZICHT_REVIEW_PASSWORD }}
+        run: |
+          mkdir -p schermen
+          python3 scripts/ios-schermen.py
+
+      - name: Schermafbeeldingen bewaren
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wattzicht-ios-schermen
+          path: schermen/
+          if-no-files-found: warn
+
+      - name: Statusbalk weer vrijgeven
+        if: always()
+        run: xcrun simctl status_bar "$SIM_UDID" clear || true

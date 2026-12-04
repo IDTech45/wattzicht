@@ -118,9 +118,13 @@
                     </VerticalStackLayout>
 
                     <Grid IsVisible="{Binding IsRegistreren, Converter={StaticResource InvertedBool}}">
+                        <!-- De velden hiernaast hebben al een AutomationId; de knop had er nog geen.
+                             De screenshot-workflow zoekt de knoppen en velden op die naam op in de
+                             simulator, zodat hij niet op coordinaten hoeft te gokken. -->
                         <Button Text="{t:T inlog.inloggen}"
                                 Style="{StaticResource PrimaryButton}"
                                 Command="{Binding LoginCommand}"
+                                AutomationId="LoginButton"
                                 IsEnabled="{Binding IsNotBusy}" />
                         <ActivityIndicator IsRunning="{Binding IsBusy}"
                                            IsVisible="{Binding IsBusy}"
