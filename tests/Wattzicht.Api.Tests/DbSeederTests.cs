@@ -425,6 +425,50 @@ public sealed class DbSeederTests
     }
 
     [Fact]
+    public async Task Een_beoordelingsaccount_dat_er_al_staat_wordt_niet_nog_eens_aangemaakt()
+    {
+        // Precies de situatie op productie: het account stond er al sinds 01-12-2026, met een eigen
+        // woning-id en niet de vaste id uit de seeder. Een toets op alleen die id ziet hem niet en
+        // loopt door naar het aanmaken, waarna de unieke index op het e-mailadres de seeder opblaast
+        // tijdens het opstarten.
+        var naam = Guid.NewGuid().ToString();
+        var instellingen = new Dictionary<string, string?>
+        {
+            ["Seed:ReviewPassword"] = "een-echt-ingesteld-wachtwoord",
+        };
+
+        await using (var eerste = Bouw("Production", instellingen, naam))
+        {
+            await DbSeeder.SeedAsync(eerste);
+
+            // Zet hem op een andere woning, zoals op productie.
+            using var voorbereiden = eerste.CreateScope();
+            var db0 = voorbereiden.ServiceProvider.GetRequiredService<AppDbContext>();
+            var woning = await db0.Households.IgnoreQueryFilters()
+                .SingleAsync(h => h.Id == DbSeeder.ReviewHouseholdId);
+            var account = await db0.Users.IgnoreQueryFilters().SingleAsync(u => u.Email == DbSeeder.ReviewEmail);
+            var andere = new Household
+            {
+                Id = Guid.NewGuid(), Name = "Proefwoning App Review", InstallerId = woning.InstallerId,
+                InstallerAccessGranted = false, CreatedAt = woning.CreatedAt
+            };
+            db0.Households.Add(andere);
+            account.HouseholdId = andere.Id;
+            db0.Households.Remove(woning);
+            await db0.SaveChangesAsync();
+        }
+
+        await using var tweede = Bouw("Production", instellingen, naam);
+        await DbSeeder.SeedAsync(tweede);
+
+        using var scope = tweede.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        Assert.Equal(1, await db.Users.IgnoreQueryFilters().CountAsync(u => u.Email == DbSeeder.ReviewEmail));
+        Assert.False(await db.Households.IgnoreQueryFilters().AnyAsync(h => h.Id == DbSeeder.ReviewHouseholdId));
+    }
+
+    [Fact]
     public async Task Het_beoordelingsaccount_staat_meteen_als_bevestigd()
     {
         // Anders valt het onder de opruiming van onbevestigde accounts na een week. Dat zou nu nog

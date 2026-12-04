@@ -313,6 +313,21 @@ public static class DbSeeder
             return;
         }
 
+        // Op het adres kijken en niet alleen op de woning-id. Op productie stond dit account er al
+        // sinds 01-12-2026, met een eigen woning-id ("Proefwoning App Review") die niet de vaste id
+        // hieronder is. Een toets op alleen die id ziet hem daardoor niet staan en loopt door naar de
+        // regel die het account aanmaakt, en dan knalt de seeder op de unieke index van het
+        // e-mailadres. Dat gebeurt tijdens het opstarten, dus de API zou er niet meer bovenop komen.
+        //
+        // Een bestaand account is hier geen probleem maar precies de bedoeling: het wachtwoord is
+        // hierboven al bijgezet uit de configuratie, dus wie de instelling zet repareert daarmee ook
+        // een account dat er al stond.
+        if (await db.Users.IgnoreQueryFilters().AnyAsync(u => u.Email == ReviewEmail, ct))
+        {
+            logger.LogInformation("Beoordelingsaccount stond er al ({Email}); alleen het wachtwoord volgt de instelling.", ReviewEmail);
+            return;
+        }
+
         if (await db.Households.IgnoreQueryFilters().AnyAsync(h => h.Id == ReviewHouseholdId, ct)) return;
 
         db.Households.Add(new Household
