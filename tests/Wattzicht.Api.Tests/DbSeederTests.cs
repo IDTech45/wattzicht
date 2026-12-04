@@ -425,6 +425,27 @@ public sealed class DbSeederTests
     }
 
     [Fact]
+    public async Task Het_beoordelingsaccount_staat_meteen_als_bevestigd()
+    {
+        // Anders valt het onder de opruiming van onbevestigde accounts na een week. Dat zou nu nog
+        // goed aflopen omdat die opruiming woningen met apparaten overslaat, maar daar wil je een
+        // reviewer niet van af laten hangen: er gaat geen bevestigingsmail naar dit adres en er is
+        // niemand die op een link kan klikken.
+        await using var services = Bouw("Production", new Dictionary<string, string?>
+        {
+            ["Seed:ReviewPassword"] = "een-echt-ingesteld-wachtwoord",
+        });
+
+        await DbSeeder.SeedAsync(services);
+
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var account = await db.Users.IgnoreQueryFilters().SingleAsync(u => u.Email == DbSeeder.ReviewEmail);
+        Assert.NotNull(account.EmailVerifiedAt);
+    }
+
+    [Fact]
     public async Task De_installateur_ziet_de_beoordelingswoning_niet_in_zijn_portal()
     {
         await using var services = Bouw("Production", new Dictionary<string, string?>

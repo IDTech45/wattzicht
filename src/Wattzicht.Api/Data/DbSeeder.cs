@@ -335,7 +335,13 @@ public static class DbSeeder
             Role = UserRole.Resident,
             HouseholdId = ReviewHouseholdId,
             InstallerId = installerId,
-            CreatedAt = now
+            CreatedAt = now,
+            // Bevestigd, want wij maken dit account zelf aan: er gaat geen mail naartoe en er is
+            // niemand die op een link kan klikken. Zonder dit staat het als onbevestigd in de
+            // opruiming van na een week. Die zou het nu laten staan omdat er apparaten aan hangen,
+            // maar dat is geluk en geen keuze: haal die apparaten weg en de reviewer staat midden in
+            // zijn beoordeling voor een dichte deur.
+            EmailVerifiedAt = now
         });
 
         db.Tariffs.Add(new Tariff
