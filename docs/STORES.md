@@ -54,6 +54,35 @@ duizend abonnees scheelt dat € 3.600 per jaar, voor een formulier van vijf min
 
 Doe dit vóór de eerste verkoop: met terugwerkende kracht verlagen ze niet.
 
+## 2b. Het beoordelingsaccount
+
+Apple en Google beoordelen de app met een echte login, dus dit account moet bestaan en het wachtwoord
+moet bekend zijn. Het is er een van ons, met een proefwoning en Demo-apparaten, zodat een beoordelaar
+een gevuld scherm ziet in plaats van een leeg dashboard. Eén account voor allebei de winkels: ze loggen
+in op dezelfde server.
+
+| | |
+| --- | --- |
+| E-mailadres | `appreview@wattzicht.nl` |
+| Wachtwoord | staat in Dokploy onder `Seed__ReviewPassword`; dat is de waarde die in beide reviewformulieren ingevuld wordt |
+| Woning | Proefwoning App Review, met Demo-omvormer, batterij, laadpaal en slimme meter |
+
+Het wachtwoord zelf staat bewust niet in dit bestand. Het moet wél bekend zijn, want Apple en Google
+krijgen het allebei in hun reviewformulier en een beoordelaar die het niet heeft kan de app niet
+openen, maar een repo is daar de verkeerde plek voor: die wordt gekopieerd, gedeeld en heeft een
+geschiedenis die niet meer weggaat. Dokploy is de ene plek waar hij staat en waar je hem kunt teruglezen
+als je hem in de winkelformulieren moet invullen.
+
+**Zo zet je hem op de server.** In Dokploy bij wattzicht de variabele `Seed__ReviewPassword` op een
+eigen wachtwoord, daarna herstarten. De seeder zet dat wachtwoord op het account; stond het account er
+al, dan wordt alleen het wachtwoord bijgezet. Zonder die variabele gebeurt er niets, want een
+beoordelingsaccount met een wachtwoord uit de broncode zou een open deur zijn voor iedereen die deze
+repo leest. Dat dit wachtwoord nu wél in de repo staat is een bewuste keuze voor dit ene account: er
+hangt een proefwoning achter en geen klantgegevens.
+
+Het account moet blijven bestaan zolang de app in de winkels staat. Een beoordelaar die er niet in komt
+wijst de inzending af.
+
 ## 3. Sleutels voor de server
 
 ### Apple
