@@ -83,9 +83,7 @@ jobs:
             -p:RuntimeIdentifier=iossimulator-arm64 \
             -p:MtouchLink=None \
             -p:MtouchDebug=false \
-            -p:CodesignKey= \
-            -p:CodesignProvision= \
-            -p:EnableCodeSigning=false
+            -p:CodesignKey=-
 
           APP=$(find src/Wattzicht.App/bin -name "*.app" -type d | head -1)
           if [ -z "$APP" ]; then
@@ -94,20 +92,6 @@ jobs:
           fi
           echo "APP_PAD=$APP" >> $GITHUB_ENV
           echo "Gebouwd: $APP"
-
-      - name: App ad-hoc ondertekenen (--deep) voor de simulator
-        run: |
-          # De build staat met ondertekenen UIT (anders eist hij een device-certificaat dat er in CI
-          # niet is). Een ongetekende app kilt de kernel bij het starten (CODESIGNING). Daarom hier
-          # ad-hoc ondertekenen met identiteit "-" (geen certificaat nodig) EN --deep, zodat alle
-          # geneste Mono-dylibs mee getekend worden (zonder --deep was de handtekening ongeldig:
-          # Taskgated Invalid Signature). get-task-allow erbij, want de interpreter heeft dat nodig.
-          echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>get-task-allow</key><true/></dict></plist>' > /tmp/sim.entitlements
-          codesign --force --deep --sign - --entitlements /tmp/sim.entitlements --generate-entitlement-der --timestamp=none "$APP_PAD"
-          echo "== verificatie handtekening =="
-          codesign --verify --deep --verbose=2 "$APP_PAD" && echo "handtekening OK" || echo "::warning::handtekening niet geldig"
-          codesign -d --entitlements :- "$APP_PAD" 2>/dev/null | head -10 || true
-
 
       - name: Simulator starten
         run: |
