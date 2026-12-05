@@ -93,16 +93,13 @@ jobs:
           echo "Beschikbare toestellen:"
           xcrun simctl list devices available | sed -n '1,60p'
 
-          UDID=$(xcrun simctl list devices available -j \
-            | python3 -c "
-import json,sys,os
-naam = os.environ['TOESTEL']
-data = json.load(sys.stdin)['devices']
-for runtime, toestellen in data.items():
-    for t in toestellen:
-        if t['name'] == naam:
-            print(t['udid']); raise SystemExit
-")
+          # Het UDID uit de lijst vissen met sed. Hier stond eerst Python in een heredoc, maar die
+          # regels beginnen op kolom 0 en dat breekt het YAML-blok: GitHub kon het bestand daardoor
+          # niet inlezen en meldde alleen "workflow does not have workflow_dispatch trigger".
+          # Een regel ziet eruit als:    iPhone 16 Pro (1A2B3C4D-....) (Shutdown)
+          UDID=$(xcrun simctl list devices available \
+            | sed -n "s/^[[:space:]]*$TOESTEL (\([0-9A-Fa-f-]\{36\}\)).*/\1/p" \
+            | head -1)
           if [ -z "$UDID" ]; then
             echo "::error title=Toestel niet gevonden::$TOESTEL staat niet op deze machine. Kies er een uit de lijst hierboven."
             exit 1
