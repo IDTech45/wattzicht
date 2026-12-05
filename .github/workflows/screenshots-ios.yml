@@ -21,14 +21,14 @@ on:
   workflow_dispatch:
     inputs:
       toestel:
-        description: 'Simulator-toestel. iPhone 16 Pro geeft 1206x2622, iPhone 16 Pro Max geeft 1320x2868.'
-        default: 'iPhone 16 Pro'
+        description: 'Simulator-toestel. Staat het er niet, dan pakt de workflow de eerste iPhone die er wel is.'
+        default: 'iPhone 17 Pro'
         type: string
 
 jobs:
   schermen:
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
 
     env:
       BUNDLE_ID: nl.wattzicht.app
@@ -96,10 +96,25 @@ jobs:
           # Het UDID uit de lijst vissen met sed. Hier stond eerst Python in een heredoc, maar die
           # regels beginnen op kolom 0 en dat breekt het YAML-blok: GitHub kon het bestand daardoor
           # niet inlezen en meldde alleen "workflow does not have workflow_dispatch trigger".
-          # Een regel ziet eruit als:    iPhone 16 Pro (1A2B3C4D-....) (Shutdown)
+          # Een regel ziet eruit als:    iPhone 17 Pro (1A2B3C4D-....) (Shutdown)
           UDID=$(xcrun simctl list devices available \
             | sed -n "s/^[[:space:]]*$TOESTEL (\([0-9A-Fa-f-]\{36\}\)).*/\1/p" \
             | head -1)
+
+          # Staat dat toestel er niet, pak dan de eerste iPhone die er wel is in plaats van te
+          # stoppen. GitHub ververst de runners: op 05-12-2026 stond de gevraagde iPhone 16 Pro er
+          # niet meer en had de machine alleen nog 17-modellen. Een schermafbeelding van een ander
+          # recent toestel is prima; helemaal geen schermafbeelding is dat niet.
+          if [ -z "$UDID" ]; then
+            VERVANGER=$(xcrun simctl list devices available \
+              | sed -n "s/^[[:space:]]*\(iPhone [^(]*\) ([0-9A-Fa-f-]\{36\}).*/\1/p" \
+              | sed 's/[[:space:]]*$//' | head -1)
+            UDID=$(xcrun simctl list devices available \
+              | sed -n "s/^[[:space:]]*$VERVANGER (\([0-9A-Fa-f-]\{36\}\)).*/\1/p" \
+              | head -1)
+            echo "::warning title=Ander toestel gekozen::$TOESTEL staat niet op deze machine; $VERVANGER gebruikt."
+            TOESTEL="$VERVANGER"
+          fi
           if [ -z "$UDID" ]; then
             echo "::error title=Toestel niet gevonden::$TOESTEL staat niet op deze machine. Kies er een uit de lijst hierboven."
             exit 1
