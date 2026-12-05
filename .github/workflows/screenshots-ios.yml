@@ -132,12 +132,21 @@ jobs:
             --time "9:41" --batteryState charged --batteryLevel 100 \
             --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3
 
+      # idb bestuurt de app in de simulator (tikken op knoppen die we op AutomationId opzoeken).
+      # De companion komt uit Facebooks eigen tap. Nieuwere Homebrew weigert zo'n tap als "untrusted"
+      # tenzij je buiten de API-modus installeert; vandaar HOMEBREW_NO_INSTALL_FROM_API. Lukt het
+      # alsnog niet, dan stopt de hele baan niet: continue-on-error laat de volgende stap gewoon het
+      # beginscherm schieten zonder in te loggen. Een beginscherm is minder, maar niet niets.
       - name: idb installeren
+        continue-on-error: true
+        env:
+          HOMEBREW_NO_INSTALL_FROM_API: '1'
+          HOMEBREW_NO_AUTO_UPDATE: '1'
         run: |
           brew tap facebook/fb
-          brew install idb-companion
+          brew install facebook/fb/idb-companion
           pipx install fb-idb || pip3 install --break-system-packages fb-idb
-          idb --help >/dev/null 2>&1 || true
+          idb --help >/dev/null 2>&1 && echo "idb klaar" || echo "::warning title=idb niet beschikbaar::De schermen worden zonder inloggen geschoten."
 
       - name: App installeren en starten
         run: |
