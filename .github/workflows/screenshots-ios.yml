@@ -72,10 +72,11 @@ jobs:
       - name: App bouwen voor de simulator
         run: |
           dotnet build src/Wattzicht.App/Wattzicht.App.csproj \
-            -c Release \
+            -c Debug \
             -f net9.0-ios \
             -p:IosOnly=true \
             -p:RuntimeIdentifier=iossimulator-arm64 \
+            -p:MtouchLink=None \
             -p:CodesignKey= \
             -p:CodesignProvision= \
             -p:EnableCodeSigning=false
