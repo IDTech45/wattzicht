@@ -105,11 +105,30 @@ def schiet(bestandsnaam: str) -> None:
     print(f"geschoten: {doel}")
 
 
+def start_app() -> None:
+    """De app naar de voorgrond starten met de ECHTE API.
+
+    De simulator heeft geen lokale server, dus zonder dit praat de app tegen localhost:8080 en laden
+    inloggen en dashboard niet. Via SIMCTL_CHILD_* geeft simctl de variabele door aan de app; AppConfig
+    leest WATTZICHT_API_BASE en gebruikt dan de productie-API.
+    """
+    env = dict(os.environ)
+    env["SIMCTL_CHILD_WATTZICHT_API_BASE"] = "https://api.wattzicht.nl/api/"
+    subprocess.run(["xcrun", "simctl", "launch", UDID, BUNDLE], env=env, timeout=60, check=False)
+
+
 def main() -> int:
     MAP.mkdir(exist_ok=True)
 
-    # Altijd eerst het scherm zoals het nu is. Gaat alles daarna mis, dan heb je tenminste dit.
-    schiet("00-start.png")
+    # De app zelf naar de voorgrond starten met de echte API (de workflow-launch is al afgekapt), en
+    # wachten tot het inlogscherm er echt is voordat we schieten. Zo is 00 de app, niet het thuisscherm.
+    start_app()
+    try:
+        wacht_op("EmailEntry", 45)
+    except RuntimeError as fout:
+        print(f"::warning title=App kwam niet in beeld::{fout}")
+    time.sleep(2)
+    schiet("00-login.png")
 
     if not EMAIL or not WACHTWOORD:
         print("::warning title=Geen inloggegevens::Zet WATTZICHT_REVIEW_EMAIL en "

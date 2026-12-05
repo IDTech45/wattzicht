@@ -16,6 +16,12 @@ public static class AppConfig
     {
         get
         {
+            // Voor de App Store-schermafbeeldingen draait de app in een simulator zonder lokale API.
+            // Dan zet de screenshot-workflow via SIMCTL_CHILD_WATTZICHT_API_BASE de echte API, zodat
+            // inloggen en het dashboard gewoon laden. In een normale debug- of releasebuild is deze
+            // variabele leeg en verandert er niets.
+            var over = Environment.GetEnvironmentVariable("WATTZICHT_API_BASE");
+            if (!string.IsNullOrWhiteSpace(over)) return over;
 #if DEBUG
 #if ANDROID
             return "http://10.0.2.2:8080/";
