@@ -64,7 +64,7 @@ in op dezelfde server.
 | | |
 | --- | --- |
 | E-mailadres | `appreview@wattzicht.nl` |
-| Wachtwoord | staat in Dokploy onder `Seed__ReviewPassword`; dat is de waarde die in beide reviewformulieren ingevuld wordt |
+| Wachtwoord | staat in Dokploy onder `SEED_REVIEW_PASSWORD`; dat is de waarde die in beide reviewformulieren ingevuld wordt |
 | Woning | Proefwoning App Review, met Demo-omvormer, batterij, laadpaal en slimme meter |
 
 Het wachtwoord zelf staat bewust niet in dit bestand. Het moet wél bekend zijn, want Apple en Google
@@ -73,8 +73,15 @@ openen, maar een repo is daar de verkeerde plek voor: die wordt gekopieerd, gede
 geschiedenis die niet meer weggaat. Dokploy is de ene plek waar hij staat en waar je hem kunt teruglezen
 als je hem in de winkelformulieren moet invullen.
 
-**Zo zet je hem op de server.** In Dokploy bij wattzicht de variabele `Seed__ReviewPassword` op een
-eigen wachtwoord, daarna herstarten. De seeder zet dat wachtwoord op het account; stond het account er
+**Zo zet je hem op de server.** In Dokploy bij wattzicht de variabele `SEED_REVIEW_PASSWORD` op een
+eigen wachtwoord, daarna herstarten.
+
+Let op twee dingen die allebei een keer zijn misgegaan. De naam in Dokploy is `SEED_REVIEW_PASSWORD`
+en niet `Seed__ReviewPassword`: Dokploy vult daarmee de `${...}` in docker-compose.yml, en die zet hem
+pas door als `Seed__ReviewPassword` in de container. Hier stond eerst de verkeerde naam, en tot
+04-12-2026 stond de regel sowieso niet in docker-compose.yml, dus kwam de waarde nooit aan. En kies
+geen `Review1234!`: wachtwoorden die ooit in deze broncode stonden weigert de seeder buiten
+Development, juist omdat ze in de geschiedenis van deze repo staan. De seeder zet dat wachtwoord op het account; stond het account er
 al, dan wordt alleen het wachtwoord bijgezet. Zonder die variabele gebeurt er niets, want een
 beoordelingsaccount met een wachtwoord uit de broncode zou een open deur zijn voor iedereen die deze
 repo leest. Dat dit wachtwoord nu wél in de repo staat is een bewuste keuze voor dit ene account: er

@@ -55,6 +55,11 @@ services:
       # Demo-woning met een gesimuleerde dagcurve: alleen voor demonstreren, standaard uit.
       Seed__Demo: ${SEED_DEMO:-false}
       Seed__DemoPassword: ${SEED_DEMO_PASSWORD:-}
+      # Het beoordelingsaccount appreview@wattzicht.nl, voor de reviewers van Apple en Google. Zonder
+      # dit wachtwoord maakt de seeder het account niet aan en kan een reviewer niet inloggen; dat is
+      # een gegarandeerde afwijzing. Stond hier niet, dus de waarde uit Dokploy kwam nooit aan in de
+      # container (04-12-2026). Let op: Review1234! wordt geweigerd, dat staat in de broncode.
+      Seed__ReviewPassword: ${SEED_REVIEW_PASSWORD:-}
       Swagger__Enabled: ${SWAGGER_ENABLED:-false}
       # Enphase (micro-omvormers). Zonder deze drie staat Enphase-koppelen uit met een duidelijke melding.
       Connectors__Enphase__ClientId: ${ENPHASE_CLIENT_ID:-}
