@@ -77,6 +77,7 @@ jobs:
             -p:IosOnly=true \
             -p:RuntimeIdentifier=iossimulator-arm64 \
             -p:MtouchLink=None \
+            -p:MtouchDebug=false \
             -p:CodesignKey= \
             -p:CodesignProvision= \
             -p:EnableCodeSigning=false
@@ -152,8 +153,22 @@ jobs:
       - name: App installeren en starten
         run: |
           xcrun simctl install "$SIM_UDID" "$APP_PAD"
-          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
-          sleep 12
+          # Wachten tot de app echt op de voorgrond staat voordat we schieten. Een MAUI-app heeft
+          # even nodig om op te starten, en als we te vroeg schieten staat het startscherm van de
+          # simulator op de foto in plaats van de app (dat gebeurde op 05-12-2026). --terminate zorgt
+          # dat een eventuele vorige start netjes dicht gaat.
+          for POGING in 1 2 3 4 5; do
+            xcrun simctl launch --terminate-running-process "$SIM_UDID" "$BUNDLE_ID" || true
+            sleep 10
+            HUIDIG=$(xcrun simctl listapps "$SIM_UDID" >/dev/null 2>&1; xcrun simctl spawn "$SIM_UDID" launchctl print system 2>/dev/null | grep -c "$BUNDLE_ID" || true)
+            # Grove check: draait er een proces van onze bundel, dan is hij gestart.
+            if xcrun simctl spawn "$SIM_UDID" launchctl list 2>/dev/null | grep -q "$BUNDLE_ID"; then
+              echo "App draait (poging $POGING)."
+              break
+            fi
+            echo "Nog niet op de voorgrond, opnieuw (poging $POGING)."
+          done
+          sleep 6
 
       # Het aansturen gebeurt op AutomationId en niet op coordinaten. idb geeft de hele
       # toegankelijkheidsboom terug, inclusief de plek van elk element, dus zoeken we het element op
