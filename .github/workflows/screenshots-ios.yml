@@ -91,6 +91,20 @@ jobs:
           echo "APP_PAD=$APP" >> $GITHUB_ENV
           echo "Gebouwd: $APP"
 
+      - name: App ad-hoc ondertekenen voor de simulator
+        run: |
+          # De interpreter heeft get-task-allow nodig om zijn pagina's uit te voeren. Zonder handtekening
+          # kilt de kernel de app met CODESIGNING "Invalid Page" (precies waarop de vorige runs crashten,
+          # omdat ondertekenen uit stond). Daarom hier ad-hoc ondertekenen MET die entitlement: eerst de
+          # ingesloten dylibs/frameworks, dan de app zelf. Ad-hoc ("-") heeft geen certificaat/sleutelbos nodig.
+          echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>get-task-allow</key><true/></dict></plist>' > /tmp/sim.entitlements
+          find "$APP_PAD" \( -name "*.dylib" -o -name "*.framework" \) -print0 | while IFS= read -r -d '' f; do
+            codesign --force --sign - "$f" || true
+          done
+          codesign --force --sign - --entitlements /tmp/sim.entitlements "$APP_PAD"
+          echo "== entitlements na ondertekenen =="
+          codesign -d --entitlements :- "$APP_PAD" 2>/dev/null | head -20 || true
+
       - name: Simulator starten
         run: |
           echo "Beschikbare toestellen:"
