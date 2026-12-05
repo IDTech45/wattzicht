@@ -22,7 +22,7 @@ on:
     inputs:
       toestel:
         description: 'Simulator-toestel. Staat het er niet, dan pakt de workflow de eerste iPhone die er wel is.'
-        default: 'iPhone 17 Pro'
+        default: 'iPhone 17 Pro Max'
         type: string
 
 jobs:

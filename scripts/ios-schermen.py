@@ -117,6 +117,34 @@ def start_app() -> None:
     subprocess.run(["xcrun", "simctl", "launch", UDID, BUNDLE], env=env, timeout=60, check=False)
 
 
+def scherm_px() -> tuple[int, int]:
+    """Pixelgrootte van het scherm via sips (altijd op macOS)."""
+    tmp = "/tmp/_sz.png"
+    subprocess.run(["xcrun", "simctl", "io", UDID, "screenshot", tmp], check=True, timeout=60)
+    w = int(subprocess.check_output(["sips", "-g", "pixelWidth", tmp]).decode().strip().split(":")[-1])
+    h = int(subprocess.check_output(["sips", "-g", "pixelHeight", tmp]).decode().strip().split(":")[-1])
+    return w, h
+
+
+def tik_frac(fx: float, fy: float) -> None:
+    """Tik op een fractie van het scherm. idb tikt in points (= pixels / 3)."""
+    w, h = scherm_px()
+    idb("ui", "tap", str(int(fx * w / 3)), str(int(fy * h / 3)))
+    time.sleep(1)
+
+
+def login_via_coord() -> None:
+    """Inloggen zonder AutomationIds: idb ziet die hier niet, dus tikken we de velden op hun plek
+    (verhoudingen afgelezen van het echte loginscherm) en typen in het veld dat focus heeft."""
+    tik_frac(0.50, 0.41)        # e-mailveld
+    idb("ui", "text", EMAIL)
+    time.sleep(0.5)
+    tik_frac(0.50, 0.51)        # wachtwoordveld
+    idb("ui", "text", WACHTWOORD)
+    time.sleep(0.5)
+    tik_frac(0.50, 0.59)        # Inloggen-knop
+
+
 def main() -> int:
     MAP.mkdir(exist_ok=True)
 
@@ -139,10 +167,15 @@ def main() -> int:
         typ("EmailEntry", EMAIL)
         typ("PasswordEntry", WACHTWOORD)
         tik("LoginButton")
-    except RuntimeError as fout:
-        print(f"::warning title=Inloggen lukte niet::{fout}")
-        schiet("01-inloggen-vastgelopen.png")
-        return 0
+    except RuntimeError:
+        # idb ziet de AutomationIds niet; dan via coordinaten.
+        print("::warning title=Inloggen via coordinaten::AutomationIds niet gevonden, tik op positie.")
+        try:
+            login_via_coord()
+        except RuntimeError as fout:
+            print(f"::warning title=Inloggen lukte niet::{fout}")
+            schiet("01-inloggen-vastgelopen.png")
+            return 0
 
     # Na het inloggen haalt de app zijn gegevens op; dat duurt even op een koude simulator.
     time.sleep(20)
