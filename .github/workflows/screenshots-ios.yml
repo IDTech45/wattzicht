@@ -103,7 +103,7 @@ jobs:
           # geneste Mono-dylibs mee getekend worden (zonder --deep was de handtekening ongeldig:
           # Taskgated Invalid Signature). get-task-allow erbij, want de interpreter heeft dat nodig.
           echo '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>get-task-allow</key><true/></dict></plist>' > /tmp/sim.entitlements
-          codesign --force --deep --sign - --entitlements /tmp/sim.entitlements --timestamp=none "$APP_PAD"
+          codesign --force --deep --sign - --entitlements /tmp/sim.entitlements --generate-entitlement-der --timestamp=none "$APP_PAD"
           echo "== verificatie handtekening =="
           codesign --verify --deep --verbose=2 "$APP_PAD" && echo "handtekening OK" || echo "::warning::handtekening niet geldig"
           codesign -d --entitlements :- "$APP_PAD" 2>/dev/null | head -10 || true
