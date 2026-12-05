@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFrameworks>net9.0-android;net9.0-ios</TargetFrameworks>
@@ -46,6 +46,8 @@
     <MauiImage Update="Resources\Images\settings.svg" BaseSize="24,24" />
     <MauiImage Update="Resources\Images\sturen.svg" BaseSize="24,24" />
     <MauiImage Update="Resources\Images\logo.svg" BaseSize="96,96" />
+    <MauiImage Update="Resources\Images\google.svg" BaseSize="20,20" />
+    <MauiImage Update="Resources\Images\apple.svg" BaseSize="18,18" />
 
     <!-- Alleen de fontbestanden; OFL.txt staat ernaast als licentie. -->
     <MauiFont Include="Resources\Fonts\*.ttf" />

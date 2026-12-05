@@ -154,6 +154,8 @@
                                HorizontalOptions="Center" />
 
                         <Button Text="{t:T inlog.doorgaan-met-google}"
+                                ImageSource="google.png"
+                                ContentLayout="Left,8"
                                 Style="{StaticResource SecondaryButton}"
                                 IsVisible="{Binding ToonGoogle}"
                                 IsEnabled="{Binding IsNotBusy}"
@@ -161,6 +163,8 @@
                                 CommandParameter="google" />
 
                         <Button Text="{t:T inlog.doorgaan-met-apple}"
+                                ImageSource="apple.png"
+                                ContentLayout="Left,8"
                                 Style="{StaticResource SecondaryButton}"
                                 IsVisible="{Binding ToonApple}"
                                 IsEnabled="{Binding IsNotBusy}"
