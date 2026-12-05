@@ -57,5 +57,17 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- Omgekeerde Google iOS-client-id. Hiermee keert de Google-aanmelding terug in de
+				     app na het kiezen van een account. Hoort bij SocialeLoginIos.cs. Zonder dit
+				     scheme opent Google wel maar komt het antwoord nergens aan. -->
+				<string>com.googleusercontent.apps.664049832837-ibh2ikl6o8il1vfb5sfr9hhgu7ojppvr</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

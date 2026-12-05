@@ -37,7 +37,7 @@ public static class MauiProgram
 #if ANDROID
         builder.Services.AddSingleton<ISocialeLogin, Wattzicht.App.Platforms.Android.GoogleLoginAndroid>();
 #elif IOS
-        builder.Services.AddSingleton<ISocialeLogin, Wattzicht.App.Platforms.iOS.AppleLoginIos>();
+        builder.Services.AddSingleton<ISocialeLogin, Wattzicht.App.Platforms.iOS.SocialeLoginIos>();
 #else
         builder.Services.AddSingleton<ISocialeLogin, GeenSocialeLogin>();
 #endif
