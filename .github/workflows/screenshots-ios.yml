@@ -72,12 +72,13 @@ jobs:
       - name: App bouwen voor de simulator
         run: |
           dotnet build src/Wattzicht.App/Wattzicht.App.csproj \
-            -c Debug \
+            -c Release \
             -f net9.0-ios \
             -p:IosOnly=true \
             -p:RuntimeIdentifier=iossimulator-arm64 \
             -p:MtouchLink=None \
-            -p:MtouchDebug=false \
+            -p:RunAOTCompilation=false \
+            -p:UseInterpreter=true \
             -p:CodesignKey= \
             -p:CodesignProvision= \
             -p:EnableCodeSigning=false
@@ -168,7 +169,7 @@ jobs:
           echo "== laatste crashlogs =="
           CRASHMAP=~/Library/Logs/DiagnosticReports
           ls -t "$CRASHMAP" 2>/dev/null | grep -i "Wattzicht" | head -2 | while read -r f; do
-            echo "--- $f ---"; sed -n '1,40p' "$CRASHMAP/$f"
+            echo "--- $f ---"; sed -n '1,200p' "$CRASHMAP/$f"; echo '--- reden ---'; grep -iE '"exceptionType"|"exceptionReason"|"termination"|"reason"|asi|signal' "$CRASHMAP/$f" | head -20
           done || echo "(geen crashlog)"
 
           echo "== systeemlog rond de app =="
