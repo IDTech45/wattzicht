@@ -1,0 +1,66 @@
+# Vraagt bij Apple op wat de status van de app is, zonder dat iemand hoeft in te loggen.
+# Gebruikt dezelfde App Store Connect API-secrets als release-ios. Handmatig starten onder Actions;
+# de uitkomst staat in het runlog (review-status per versie + de laatste builds).
+name: app-status
+
+on:
+  workflow_dispatch:
+
+jobs:
+  apple:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apple App Store Connect-status ophalen
+        env:
+          API_KEY: ${{ secrets.APPSTORE_API_PRIVATE_KEY }}
+          API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          BUNDLE_ID: nl.wattzicht.app
+        run: |
+          if [ -z "$API_KEY_ID" ] || [ -z "$API_ISSUER_ID" ] || [ -z "$API_KEY" ]; then
+            echo "::error title=Apple-secrets ontbreken::APPSTORE_API_* staan niet in deze repo."
+            exit 1
+          fi
+          python3 -m pip install --quiet "pyjwt[crypto]" requests
+          python3 - <<'PY'
+          import os, time, json, jwt, requests
+          key = os.environ["API_KEY"]
+          kid = os.environ["API_KEY_ID"]
+          iss = os.environ["API_ISSUER_ID"]
+          bundle = os.environ["BUNDLE_ID"]
+          tok = jwt.encode(
+              {"iss": iss, "iat": int(time.time()), "exp": int(time.time()) + 1200, "aud": "appstoreconnect-v1"},
+              key, algorithm="ES256", headers={"kid": kid, "typ": "JWT"})
+          h = {"Authorization": f"Bearer {tok}"}
+          base = "https://api.appstoreconnect.apple.com/v1"
+
+          def get(path, **params):
+              r = requests.get(f"{base}/{path}", headers=h, params=params, timeout=30)
+              if r.status_code != 200:
+                  print(f"API-fout {r.status_code} op {path}: {r.text[:400]}")
+                  return {}
+              return r.json()
+
+          apps = get("apps", **{"filter[bundleId]": bundle})
+          data = apps.get("data", [])
+          if not data:
+              print("Geen app gevonden voor bundle", bundle)
+              raise SystemExit(0)
+          app = data[0]; app_id = app["id"]
+          print("APP:", app["attributes"].get("name"), "| bundle:", bundle, "| id:", app_id)
+          print("=" * 60)
+
+          vers = get(f"apps/{app_id}/appStoreVersions", limit=5)
+          print("APP STORE-VERSIES (dit is de review-status):")
+          for v in vers.get("data", []):
+              a = v["attributes"]
+              state = a.get("appStoreState") or a.get("appVersionState") or "??"
+              print(f"  versie {a.get('versionString')}: {state}  (platform {a.get('platform')}, aangemaakt {a.get('createdDate')})")
+
+          builds = get("builds", **{"filter[app]": app_id, "limit": 5, "sort": "-uploadedDate"})
+          print()
+          print("LAATSTE BUILDS (upload naar App Store Connect / TestFlight):")
+          for b in builds.get("data", []):
+              a = b["attributes"]
+              print(f"  build {a.get('version')}: {a.get('processingState')}  (geupload {a.get('uploadedDate')}, verlopen={a.get('expired')})")
+          PY
