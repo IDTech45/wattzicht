@@ -74,12 +74,32 @@ public partial class LoginViewModel : BaseViewModel
     /// <summary>
     /// Welke knoppen er mogen staan. De server bepaalt dat, want daar staan de sleutels; het toestel
     /// bepaalt het tweede deel, want zonder uitvoering voor dit platform doet een knop niets.
+    ///
+    /// Lukt het vragen niet, dan tonen we wat dit toestel kan. Dit scherm is het eerste wat de app
+    /// opent en het netwerk is op dat moment lang niet altijd klaar; eerder leverde zo'n hapering
+    /// een leeg antwoord op en bleven de Google- en Apple-knoppen de hele sessie weg, zonder dat er
+    /// iets te zien of te herstellen viel. Een knop die een keer "probeer het zo meteen opnieuw"
+    /// zegt is beter dan een knop die er niet is.
+    ///
+    /// We proberen het drie keer met een korte pauze ertussen, en het loginscherm roept dit bij elke
+    /// keer openen opnieuw aan.
     /// </summary>
     public async Task LaadProvidersAsync()
     {
-        var beschikbaar = await _api.ProvidersAsync();
-        ToonGoogle = beschikbaar.Contains("google") && _sociaal.Ondersteunt("google");
-        ToonApple = beschikbaar.Contains("apple") && _sociaal.Ondersteunt("apple");
+        IReadOnlyList<string>? beschikbaar = null;
+
+        for (var poging = 0; poging < 3 && beschikbaar is null; poging++)
+        {
+            if (poging > 0)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(poging));
+            }
+
+            beschikbaar = await _api.ProvidersAsync();
+        }
+
+        ToonGoogle = (beschikbaar?.Contains("google") ?? true) && _sociaal.Ondersteunt("google");
+        ToonApple = (beschikbaar?.Contains("apple") ?? true) && _sociaal.Ondersteunt("apple");
     }
 
     [ObservableProperty]

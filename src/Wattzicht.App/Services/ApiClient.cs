@@ -46,16 +46,25 @@ public sealed class ApiClient
     /// niet doet is vervelender dan geen knop: je tikt erop, er gebeurt niets, en je weet niet of het
     /// aan jou ligt.
     /// </summary>
-    public async Task<IReadOnlyList<string>> ProvidersAsync(CancellationToken ct = default)
+    /// <summary>
+    /// Welke inlogmanieren de server aanbiedt. <c>null</c> betekent dat we het niet konden vragen,
+    /// en dat is iets anders dan een leeg antwoord: bij "niet gevraagd" mag de aanroeper zelf iets
+    /// verstandigs doen, bij een leeg antwoord staat er bij de server echt niets ingesteld.
+    ///
+    /// Dat onderscheid ontbrak, en dan verdwenen de Google- en Apple-knoppen bij de eerste de beste
+    /// hapering: het loginscherm vraagt dit op bij het openen, en een netwerk dat net na het starten
+    /// nog niet klaar is leverde een lege lijst op die als "server biedt niets aan" werd gelezen.
+    /// </summary>
+    public async Task<IReadOnlyList<string>?> ProvidersAsync(CancellationToken ct = default)
     {
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, Relative("/auth/providers"));
-            return await SendAsync<List<string>>(req, ct) ?? [];
+            return await SendAsync<List<string>>(req, ct);
         }
         catch (Exception)
         {
-            return [];
+            return null;
         }
     }
 
