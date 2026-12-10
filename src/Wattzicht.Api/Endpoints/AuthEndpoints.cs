@@ -431,9 +431,15 @@ public static class AuthEndpoints
             // die naam alsnog over. Dat is geen aanname over wat iemand wil: "Thuis" is onze eigen
             // beginwaarde en niet iets dat hij heeft ingevuld. Wie zijn woning zelf een naam gaf,
             // houdt die; wie hem wijzigt naar Thuis krijgt hem hoogstens één keer terug.
-            if (Naamgeving.MagOvernemen(bestaand.Household?.Name, info.FullName))
+            // Let op de eerste voorwaarde. Een gebruiker zonder woning is geen uitzondering: een
+            // installateur heeft er geen, en een account waarvan de woning is verwijderd ook niet.
+            // Zonder die controle leest MagOvernemen een lege naam als "er staat nog niets, neem maar
+            // over" en liep de volgende regel stuk op een woning die er niet is. Inloggen met Google
+            // gaf dan "er ging iets mis" en in het logboek een NullReferenceException.
+            if (bestaand.Household is not null
+                && Naamgeving.MagOvernemen(bestaand.Household.Name, info.FullName))
             {
-                bestaand.Household!.Name = info.FullName!.Trim();
+                bestaand.Household.Name = info.FullName!.Trim();
             }
 
             // Google en Apple hebben het adres zelf gecontroleerd, en hierboven weigeren we een
