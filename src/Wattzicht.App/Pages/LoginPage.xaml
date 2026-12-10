@@ -163,7 +163,7 @@
                                 CommandParameter="google" />
 
                         <Button Text="{t:T inlog.doorgaan-met-apple}"
-                                ImageSource="apple.png"
+                                ImageSource="{AppThemeBinding Light=apple.png, Dark=apple_licht.png}"
                                 ContentLayout="Left,8"
                                 Style="{StaticResource SecondaryButton}"
                                 IsVisible="{Binding ToonApple}"

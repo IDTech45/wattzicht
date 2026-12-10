@@ -47,7 +47,10 @@
     <MauiImage Update="Resources\Images\sturen.svg" BaseSize="24,24" />
     <MauiImage Update="Resources\Images\logo.svg" BaseSize="96,96" />
     <MauiImage Update="Resources\Images\google.svg" BaseSize="20,20" />
+    <!-- Twee Apple-logo's: het merk is eenkleurig, en een vast ingebakken kleur valt in een van de
+         twee standen weg tegen de knop. Zwart op de lichte knop, wit op de donkere. -->
     <MauiImage Update="Resources\Images\apple.svg" BaseSize="18,18" />
+    <MauiImage Update="Resources\Images\apple_licht.svg" BaseSize="18,18" />
 
     <!-- Alleen de fontbestanden; OFL.txt staat ernaast als licentie. -->
     <MauiFont Include="Resources\Fonts\*.ttf" />
