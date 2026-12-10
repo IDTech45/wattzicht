@@ -436,10 +436,9 @@ public static class AuthEndpoints
             // Zonder die controle leest MagOvernemen een lege naam als "er staat nog niets, neem maar
             // over" en liep de volgende regel stuk op een woning die er niet is. Inloggen met Google
             // gaf dan "er ging iets mis" en in het logboek een NullReferenceException.
-            if (bestaand.Household is not null
-                && Naamgeving.MagOvernemen(bestaand.Household.Name, info.FullName))
+            if (bestaand.Household is { } bestaandeWoning && Naamgeving.MagOvernemen(bestaandeWoning.Name, info.FullName))
             {
-                bestaand.Household.Name = info.FullName!.Trim();
+                bestaandeWoning.Name = info.FullName!.Trim();
             }
 
             // Google en Apple hebben het adres zelf gecontroleerd, en hierboven weigeren we een
