@@ -119,6 +119,27 @@ web-client gebruiken we niet en staat dus ook nergens.
 | Android | Hoort bij pakket `nl.wattzicht.app`. Twee stuks: één op de **app-ondertekeningssleutel** van Play (03:5C:...:5F) en één op de **uploadsleutel** (7D:61:...:79) |
 | iOS | Hoort bij bundel `nl.wattzicht.app` |
 
+**11-12-2026 — de vingerafdrukken in Play kloppen niet meer met wat hierboven staat.** Op de pagina
+App-ondertekening in Play Console staat nu:
+
+| Sleutel | SHA-1 |
+| --- | --- |
+| App-ondertekeningssleutel (klassiek) | `33:73:B7:86:45:A0:F7:41:90:47:E6:F2:ED:6C:24:9F:8F:60:18:13` |
+| Uploadsleutel | `2F:44:BF:B6:4C:1D:76:1E:01:12:FB:FB:BD:E2:6B:2C:A2:82:ED:00` |
+
+Geen van beide is de `03:5C:...:5F` of `7D:61:...:79` die hieronder staat beschreven. Op diezelfde pagina
+staat ook een regel onder **Vorige app-ondertekeningssleutels** (voor het eerst gebruikt 12 nov 2026,
+installatiebasis 0%) en draagt de huidige sleutel het label "Klaar voor kwantum". De sleutel is dus
+vervangen nadat wij de Android-client bij Google registreerden.
+
+Gevolg: de app die uit Play komt is ondertekend met een sleutel die Google niet kent bij onze OAuth-client,
+en dan weigert Google de aanmelding met fout 10. Dat past bij wat we zien: inloggen met Google mislukt op
+Android en er komt **geen enkel verzoek** aan bij `/auth/external` op de server.
+
+Wat er moet gebeuren: in het Cloud-project `wattzicht` (664049832837) een Android-client met pakketnaam
+`nl.wattzicht.app` en bovenstaande SHA-1 van de **app-ondertekeningssleutel**, en voor het testen ook die
+van de uploadsleutel. Dit raakt alleen Android; iOS koppelt op bundel-id en heeft hier geen last van.
+
 **De val waar ik zelf in liep:** Play toont op de pagina App-ondertekening twee vingerafdrukken, en
 alleen die van de uploadsleutel staat als tekst in de pagina. De andere zit achter een kopieerknop.
 Maar de app die mensen installeren is ondertekend met de **app-ondertekeningssleutel**, want Play
