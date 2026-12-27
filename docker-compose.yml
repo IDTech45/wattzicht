@@ -18,8 +18,10 @@ services:
       - wattzicht-postgres-data:/var/lib/postgresql/data
     expose:
       - "5432"
+    # Alleen het eigen netwerk. Elke andere container op de VPS (LaadCash, Machinepas, ...) zit op
+    # dokploy-network en kwam met alleen het wachtwoord bij deze database.
     networks:
-      - dokploy-network
+      - wz-intern
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wattzicht} -d ${POSTGRES_DB:-wattzicht}"]
       interval: 10s
@@ -38,7 +40,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
-      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-wattzicht};Username=${POSTGRES_USER:-wattzicht};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Default: Host=wattzicht-postgres;Port=5432;Database=${POSTGRES_DB:-wattzicht};Username=${POSTGRES_USER:-wattzicht};Password=${POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET ontbreekt}
       WZ_PROTECTION_KEY: ${WZ_PROTECTION_KEY:?WZ_PROTECTION_KEY ontbreekt}
       # De website praat via nginx (/api) met de API, dus CORS is alleen nodig voor losse clients.
@@ -108,8 +110,12 @@ services:
       - ../files/fcm:/run/secrets/wattzicht:ro
     expose:
       - "8080"
+    # Op beide netwerken: dokploy-network voor Traefik en de website, wz-intern voor de database.
+    # De databasehost is de unieke containernaam; een servicenaam als "postgres" bestaat ook bij
+    # andere projecten op dokploy-network en zou daar naar de verkeerde database kunnen wijzen.
     networks:
       - dokploy-network
+      - wz-intern
     # Traefik-routers staan hier in plaats van in het Dokploy-scherm, zodat de adressen in de repo
     # staan en een nieuwe server ze meekrijgt. Dokploy zet zijn eigen routers er bij deploy naast;
     # die hebben andere namen en bijten elkaar niet.
@@ -167,7 +173,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      PGHOST: postgres
+      PGHOST: wattzicht-postgres
       PGPORT: 5432
       PGDATABASE: ${POSTGRES_DB:-wattzicht}
       PGUSER: ${POSTGRES_USER:-wattzicht}
@@ -196,15 +202,18 @@ services:
     volumes:
       - wattzicht-backups:/backups
     networks:
-      - dokploy-network
+      - wz-intern
     restart: unless-stopped
 
 volumes:
   wattzicht-postgres-data:
   wattzicht-backups:
 
-# Eén netwerk voor alles: Traefik kiest anders soms het IP van het verkeerde netwerk (503).
-# Postgres publiceert geen poort en is alleen voor containers op dit netwerk bereikbaar.
+# dokploy-network is het gedeelde netwerk waar Traefik op zit. Traefik kiest soms het IP van het
+# verkeerde netwerk (503), dus de api heeft op zijn labels traefik.docker.network=dokploy-network.
+# wz-intern is van Wattzicht alleen: de database en de back-up. Geen "internal": de back-up moet
+# naar buiten om te uploaden.
 networks:
   dokploy-network:
     external: true
+  wz-intern: {}

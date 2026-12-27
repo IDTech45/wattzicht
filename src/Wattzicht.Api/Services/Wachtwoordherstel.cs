@@ -157,6 +157,10 @@ public sealed class Wachtwoordherstel(
 
         gebruiker.EmailVerifiedAt ??= nu;
 
+        // Wie zijn wachtwoord kwijt is, is soms ook een token kwijt: alle bestaande sessies gaan eruit.
+        // De bewoner krijgt hieronder meteen een nieuw token.
+        gebruiker.TokenGeneration++;
+
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Wachtwoord van {Gebruiker} opnieuw ingesteld via een herstellink.", gebruiker.Id);
         return (Uitkomst.Gelukt, gebruiker);

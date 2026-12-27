@@ -128,7 +128,25 @@ builder.Services
     {
         options.TokenValidationParameters = new TokenService(jwtOptions, TimeProvider.System).ValidationParameters;
         options.MapInboundClaims = false; // 'sub' en 'email' blijven hun korte naam houden
+        options.Events = new JwtBearerEvents
+        {
+            // Een token met een oudere generatie dan de gebruiker nu heeft is ingetrokken (wachtwoord
+            // gewijzigd, account opgeëist). Zie SessieIntrekking.
+            OnTokenValidated = async context =>
+            {
+                var intrekking = context.HttpContext.RequestServices.GetRequiredService<SessieIntrekking>();
+                var principal = context.Principal!;
+                if (!await intrekking.IsGeldigAsync(principal.GetUserId(), principal.GetGeneratie(),
+                        context.HttpContext.RequestAborted))
+                {
+                    context.Fail("Deze sessie is ingetrokken. Log opnieuw in.");
+                }
+            },
+        };
     });
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<SessieIntrekking>();
+builder.Services.AddSingleton<OntvangerLimiet>();
 builder.Services.AddAuthorization(options => options.AddWattzichtPolicies());
 
 // Domein
@@ -241,7 +259,7 @@ builder.Services.AddRateLimiter(options =>
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     options.AddPolicy(LeadEndpoints.RateLimitPolicy, http =>
         RateLimitPartition.GetFixedWindowLimiter(
-            http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            ClientSleutel.Van(http.Connection.RemoteIpAddress),
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
@@ -251,10 +269,23 @@ builder.Services.AddRateLimiter(options =>
 
     options.AddPolicy(AuthEndpoints.AanmeldLimiet, http =>
         RateLimitPartition.GetFixedWindowLimiter(
-            http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            ClientSleutel.Van(http.Connection.RemoteIpAddress),
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 5,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0
+            }));
+
+    // Wachtwoord vergeten, herstellen en de bevestigingsmail opnieuw: een eigen teller, los van het
+    // aanmelden. Eerder deelden ze één teller van vijf per uur; wie zich aanmeldde kon daardoor niet
+    // meer herstellen, en een bot kon met het aanmeldformulier het herstellen voor iedereen blokkeren.
+    options.AddPolicy(AuthEndpoints.HerstelLimiet, http =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            ClientSleutel.Van(http.Connection.RemoteIpAddress),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
                 Window = TimeSpan.FromHours(1),
                 QueueLimit = 0
             }));
@@ -263,7 +294,7 @@ builder.Services.AddRateLimiter(options =>
     // het raden tegen zonder iemand buiten te sluiten die zich zijn wachtwoord herinnert.
     options.AddPolicy(AuthEndpoints.InlogLimiet, http =>
         RateLimitPartition.GetFixedWindowLimiter(
-            http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            ClientSleutel.Van(http.Connection.RemoteIpAddress),
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
@@ -436,9 +467,6 @@ app.MapGet("/health/ronde", (Hartslag hartslag) =>
     {
         laatsteRonde = stand.LaatsteRonde,
         stilteMinuten = Math.Round(stand.Stilte.TotalMinutes, 1),
-        huishoudens = stand.Huishoudens,
-        apparatenOk = stand.ApparatenOk,
-        apparatenMislukt = stand.ApparatenMislukt,
     });
 }).AllowAnonymous().ExcludeFromDescription();
 app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Wattzicht.Api.Data;
+using Wattzicht.Shared;
 
 namespace Wattzicht.Api.Services;
 
@@ -38,8 +39,11 @@ public static class OnbevestigdOpruimen
         {
             if (kandidaat.HouseholdId is { } woningId)
             {
-                // Hangt er een apparaat aan, dan is hier iemand echt bezig geweest. Laat staan.
-                if (await db.Devices.IgnoreQueryFilters().AnyAsync(d => d.HouseholdId == woningId, ct))
+                // Hangt er een echt apparaat aan, dan is hier iemand bezig geweest. Laat staan.
+                // De proefwoning telt niet mee: die zet iedereen met één druk aan, ook een bot of wie een
+                // account op andermans adres klaarzet, en hield zo een onbevestigd account voor altijd in leven.
+                if (await db.Devices.IgnoreQueryFilters()
+                        .AnyAsync(d => d.HouseholdId == woningId && d.Brand != DeviceBrand.Demo, ct))
                 {
                     continue;
                 }

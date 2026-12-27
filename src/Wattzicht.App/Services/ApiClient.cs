@@ -413,8 +413,9 @@ public sealed class ApiClient
         PutAsync<ApparaatHernoemenRequest, DeviceDto>($"/devices/{apparaatId}/naam", new ApparaatHernoemenRequest(naam), ct);
 
     /// <summary>Wijzigt het wachtwoord van de ingelogde gebruiker.</summary>
-    public Task WachtwoordWijzigenAsync(string huidig, string nieuw, CancellationToken ct = default) =>
-        PostAsync<WachtwoordWijzigenRequest, object>("/auth/password", new WachtwoordWijzigenRequest(huidig, nieuw), authenticated: true, ct);
+    /// <summary>Geeft een nieuw token terug: de server trekt bij een wachtwoordwijziging alle andere sessies in.</summary>
+    public Task<AuthResponse> WachtwoordWijzigenAsync(string huidig, string nieuw, CancellationToken ct = default) =>
+        PostAsync<WachtwoordWijzigenRequest, AuthResponse>("/auth/password", new WachtwoordWijzigenRequest(huidig, nieuw), authenticated: true, ct);
 
     /// <summary>Zet het starten en pauzeren van deze laadpaal aan of uit.</summary>
     public Task<DeviceDto> SturenToestaanAsync(Guid apparaatId, bool toestaan, CancellationToken ct = default) =>

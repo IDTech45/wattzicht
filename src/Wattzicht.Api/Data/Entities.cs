@@ -268,6 +268,17 @@ public sealed class User
 
     /// <summary>Wanneer de laatste herstelmail is verstuurd, zodat opnieuw vragen niet eindeloos kan.</summary>
     public DateTimeOffset? ResetMailSentAt { get; set; }
+
+    /// <summary>
+    /// De generatie van de sessies van deze gebruiker. Staat als claim in elk token; een token met een
+    /// andere generatie dan hier is ingetrokken.
+    ///
+    /// Zonder dit bleef een token zeven dagen geldig, en met "token vernieuwen" eindeloos: wie ooit een
+    /// token had (een telefoon, een account dat vooraf was ingenomen) hield toegang, ook nadat de
+    /// eigenaar zijn wachtwoord had gewijzigd. Ophogen trekt alle bestaande tokens in. Een token zonder
+    /// claim telt als generatie 0, dus niemand wordt uitgelogd tot er echt iets gebeurt.
+    /// </summary>
+    public int TokenGeneration { get; set; }
 }
 
 /// <summary>Gekoppeld apparaat met versleutelde toegangsgegevens.</summary>

@@ -18,7 +18,7 @@
     network_security_config: DEBUG staat HTTP toe naar 10.0.2.2/localhost (emulator -> host),
     RELEASE blokkeert alles behalve HTTPS. Zie Platforms/Android/NetworkSecurity/.
   -->
-  <application android:allowBackup="true"
+  <application android:allowBackup="false"
                android:icon="@mipmap/appicon"
                android:roundIcon="@mipmap/appicon_round"
                android:supportsRtl="true"

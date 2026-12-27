@@ -13,6 +13,9 @@ public static class AuthEndpoints
     /// <summary>Aanmelden: vijf per uur per IP. Zie de toelichting in Program.cs.</summary>
     public const string AanmeldLimiet = "aanmelden";
 
+    /// <summary>Wachtwoord vergeten, herstellen en bevestigingsmail opnieuw: tien per uur per IP, los van het aanmelden.</summary>
+    public const string HerstelLimiet = "herstellen";
+
     /// <summary>Inloggen: tien per minuut per IP, tegen het raden van wachtwoorden.</summary>
     public const string InlogLimiet = "inloggen";
 
@@ -44,7 +47,8 @@ public static class AuthEndpoints
             .WithSummary("Logt in of meldt aan met een token van Google of Apple.")
             .Produces<AuthResponse>()
             .ProducesValidationProblem()
-            .Produces(StatusCodes.Status401Unauthorized);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .RequireRateLimiting(InlogLimiet);
 
         group.MapGet("/providers", (ExternalAuthService extern_) => Results.Ok(extern_.Beschikbaar))
             .WithSummary("Welke inlogknoppen de app mag tonen.")
@@ -52,8 +56,8 @@ public static class AuthEndpoints
 
         group.MapPost("/password", WachtwoordWijzigenAsync)
             .RequireAuthorization()
-            .WithSummary("Wijzigt het wachtwoord van de ingelogde gebruiker.")
-            .Produces(StatusCodes.Status204NoContent)
+            .WithSummary("Wijzigt het wachtwoord van de ingelogde gebruiker, trekt andere sessies in en geeft een nieuw token.")
+            .Produces<AuthResponse>()
             .ProducesValidationProblem();
 
         group.MapPost("/refresh", RefreshAsync)
@@ -73,20 +77,20 @@ public static class AuthEndpoints
         group.MapPost("/password/forgot", WachtwoordVergetenAsync)
             .WithSummary("Stuurt een herstelmail, als dit adres bij ons bestaat.")
             .Produces(StatusCodes.Status202Accepted)
-            .RequireRateLimiting(AanmeldLimiet);
+            .RequireRateLimiting(HerstelLimiet);
 
         group.MapPost("/password/reset", WachtwoordHerstellenAsync)
             .WithSummary("Zet een nieuw wachtwoord met de sleutel uit de herstelmail.")
             .Produces<AuthResponse>()
             .ProducesValidationProblem()
-            .RequireRateLimiting(AanmeldLimiet);
+            .RequireRateLimiting(HerstelLimiet);
 
         group.MapPost("/verify/resend", OpnieuwVersturenAsync)
             .RequireAuthorization()
             .WithSummary("Stuurt de bevestigingsmail opnieuw naar de ingelogde gebruiker.")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status429TooManyRequests)
-            .RequireRateLimiting(AanmeldLimiet);
+            .RequireRateLimiting(HerstelLimiet);
 
         return app;
     }
@@ -94,11 +98,17 @@ public static class AuthEndpoints
     /// <summary>
     /// Het webadres waarop deze API bereikbaar is, zoals het in een mail mag staan.
     ///
-    /// Uit het verzoek zelf, want we draaien op twee plekken (de server en een ontwikkelmachine) en
-    /// een vast ingetypt adres is er altijd op één daarvan verkeerd. Achter de proxy staat het
-    /// echte adres in de X-Forwarded-kopregels, en die worden in Program.cs al verwerkt.
+    /// Uit de instelling <c>Api:PublicUrl</c> als die er is: een adres in een mail mag niet afhangen
+    /// van wat de binnenkomende kopregels beweren, want achter de website-proxy staat daar soms
+    /// http:// of een andere host. Zonder instelling uit het verzoek zelf, want we draaien op twee
+    /// plekken (de server en een ontwikkelmachine) en een vast ingetypt adres is er altijd op één
+    /// daarvan verkeerd. Achter de proxy staat het echte adres in de X-Forwarded-kopregels, en die
+    /// worden in Program.cs al verwerkt.
     /// </summary>
-    private static string BasisUrl(HttpRequest request) => $"{request.Scheme}://{request.Host}";
+    private static string BasisUrl(HttpRequest request, IConfiguration config) =>
+        config["Api:PublicUrl"] is { Length: > 0 } vast
+            ? vast.TrimEnd('/')
+            : $"{request.Scheme}://{request.Host}";
 
     /// <summary>
     /// De klik op de link uit de bevestigingsmail.
@@ -169,9 +179,17 @@ public static class AuthEndpoints
         HttpRequest http,
         IConfiguration config,
         Wachtwoordherstel herstel,
+        OntvangerLimiet ontvangers,
         CancellationToken ct)
     {
-        await herstel.VraagAanAsync(request.Email, SiteUrl(config), http.Taal(), ct);
+        // Boven de limiet per adres gebeurt er niets, en het antwoord blijft hetzelfde: anders verklapt
+        // de limiet welke adressen bij ons bekend zijn. Zie OntvangerLimiet.
+        var email = request.Email?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrEmpty(email) && ontvangers.Mag(email))
+        {
+            await herstel.VraagAanAsync(request.Email, SiteUrl(config), http.Taal(), ct);
+        }
+
         return Results.Accepted();
     }
 
@@ -185,9 +203,11 @@ public static class AuthEndpoints
         WachtwoordHerstellenRequest request,
         Wachtwoordherstel herstel,
         TokenService tokens,
+        SessieIntrekking intrekking,
         CancellationToken ct)
     {
         var (uitkomst, gebruiker) = await herstel.HerstelAsync(request.Token, request.NieuwWachtwoord, ct);
+        if (gebruiker is not null) intrekking.Vergeten(gebruiker.Id);
 
         if (uitkomst == Wachtwoordherstel.Uitkomst.WachtwoordTeKort)
         {
@@ -212,6 +232,8 @@ public static class AuthEndpoints
         HttpContext http,
         AppDbContext db,
         Emailbevestiging bevestiging,
+        OntvangerLimiet ontvangers,
+        IConfiguration config,
         CancellationToken ct)
     {
         var request = http.Request;
@@ -222,12 +244,12 @@ public static class AuthEndpoints
         // Al bevestigd is geen fout: de app hoeft niet te weten of de knop zinvol was.
         if (gebruiker.EmailVerifiedAt is not null) return Results.NoContent();
 
-        if (!bevestiging.MagOpnieuw(gebruiker))
+        if (!bevestiging.MagOpnieuw(gebruiker) || !ontvangers.Mag(gebruiker.Email))
         {
             return Results.StatusCode(StatusCodes.Status429TooManyRequests);
         }
 
-        await bevestiging.VerstuurAsync(gebruiker, BasisUrl(request), request.Taal(), ct);
+        await bevestiging.VerstuurAsync(gebruiker, BasisUrl(request, config), request.Taal(), ct);
         return Results.NoContent();
     }
 
@@ -240,6 +262,8 @@ public static class AuthEndpoints
         SubscriptionWriter subscriptions,
         Emailbevestiging bevestiging,
         IAanmeldMelding aanmeldmelding,
+        OntvangerLimiet ontvangers,
+        IConfiguration config,
         TimeProvider clock,
         CancellationToken ct)
     {
@@ -256,9 +280,9 @@ public static class AuthEndpoints
             errors["password"] = ["Kies een wachtwoord van minimaal 8 tekens."];
         }
 
-        if (string.IsNullOrWhiteSpace(request.HouseholdName))
+        if (string.IsNullOrWhiteSpace(request.HouseholdName) || request.HouseholdName.Trim().Length > 120)
         {
-            errors["householdName"] = ["Geef je huishouden een naam."];
+            errors["householdName"] = ["Geef je huishouden een naam van hoogstens 120 tekens."];
         }
 
         // Met een installateurscode hoort een expliciet vinkje: zonder toestemming mag die installateur
@@ -355,7 +379,10 @@ public static class AuthEndpoints
         // De bevestigingsmail gaat hierna de deur uit. Mislukt dat, dan is het account er nog
         // steeds: hij kan de mail vanuit Account opnieuw laten sturen. Aanmelden laten stuklopen op
         // een mailserver die even niet bereikbaar is zou de slechtste ruil zijn.
-        await bevestiging.VerstuurAsync(user, BasisUrl(http), http.Taal(), ct);
+        if (ontvangers.Mag(user.Email))
+        {
+            await bevestiging.VerstuurAsync(user, BasisUrl(http, config), http.Taal(), ct);
+        }
 
         // En de beheerder laten weten dat er iemand binnen is. Zie AanmeldMelding: zonder dit komen
         // aanmeldingen binnen zonder dat iemand het merkt.
@@ -389,6 +416,7 @@ public static class AuthEndpoints
         TokenService tokens,
         IAanmeldMelding aanmeldmelding,
         ILoggerFactory logs,
+        SessieIntrekking intrekking,
         TimeProvider clock,
         CancellationToken ct)
     {
@@ -443,8 +471,17 @@ public static class AuthEndpoints
 
             // Google en Apple hebben het adres zelf gecontroleerd, en hierboven weigeren we een
             // token waarbij dat niet zo is. Dan hoeven wij er geen tweede mail achteraan te sturen.
-            bestaand.EmailVerifiedAt ??= clock.GetUtcNow();
+            //
+            // Stond dit adres nog onbevestigd bij ons, dan kan het account door een ander zijn
+            // klaargezet. Het bewijs van de provider wint: wachtwoord weg, sessies ingetrokken.
+            if (OnbevestigdAccount.Opeisen(bestaand, clock.GetUtcNow()))
+            {
+                logs.CreateLogger("ExternalAuth").LogWarning(
+                    "Onbevestigd account {Gebruiker} opgeëist via {Provider}: wachtwoord gewist, sessies ingetrokken.",
+                    bestaand.Id, info.Provider);
+            }
             await db.SaveChangesAsync(ct);
+            intrekking.Vergeten(bestaand.Id);
 
             var (bestaandToken, bestaandTot) = tokens.CreateToken(bestaand);
             return Results.Ok(new AuthResponse(bestaandToken, bestaandTot,
@@ -525,6 +562,8 @@ public static class AuthEndpoints
         PasswordHasher hasher,
         TokenService tokens,
         Emailbevestiging bevestiging,
+        OntvangerLimiet ontvangers,
+        IConfiguration config,
         TimeProvider clock,
         CancellationToken ct)
     {
@@ -584,7 +623,10 @@ public static class AuthEndpoints
 
         // Ook een installateur bevestigt zijn adres. Juist bij hem: wij beoordelen die aanmelding
         // met de hand en moeten het bedrijf kunnen bereiken over de goedkeuring.
-        await bevestiging.VerstuurAsync(user, BasisUrl(http), http.Taal(), ct);
+        if (ontvangers.Mag(user.Email))
+        {
+            await bevestiging.VerstuurAsync(user, BasisUrl(http, config), http.Taal(), ct);
+        }
 
         var (token, expires) = tokens.CreateToken(user);
         return Results.Created("/me", new AuthResponse(token, expires, null, HouseholdQueries.ToDto(installer),
@@ -615,6 +657,9 @@ public static class AuthEndpoints
         return kandidaat;
     }
 
+    // Een echte hash van een wachtwoord dat niemand kent, om bij een onbekend adres net zo lang te rekenen.
+    private static readonly string OnbekendeHash = new PasswordHasher().Hash(Guid.NewGuid().ToString("N"));
+
     private static async Task<IResult> LoginAsync(
         LoginRequest request,
         AppDbContext db,
@@ -632,7 +677,13 @@ public static class AuthEndpoints
                 .ThenInclude(h => h.Installer)
             .FirstOrDefaultAsync(u => u.Email == email, ct);
 
-        if (user is null || !hasher.Verify(request.Password, user.PasswordHash))
+        // Ook bij een onbekend adres een volle wachtwoordcontrole doen. Zonder dit antwoordt een onbekend adres
+        // meteen en een bekend adres na ongeveer een kwart seconde hashen, en verklapt de tijd wie klant is.
+        // Dat geldt ook voor een account zonder wachtwoord (Google of Apple): anders is juist die het snelste antwoord.
+        var heeftHash = user is not null && !string.IsNullOrEmpty(user.PasswordHash);
+        var klopt = hasher.Verify(request.Password ?? string.Empty, heeftHash ? user!.PasswordHash : OnbekendeHash)
+                    && heeftHash;
+        if (user is null || !klopt)
         {
             return Results.Problem(
                 title: "Onjuist e-mailadres of wachtwoord.",
@@ -664,10 +715,16 @@ public static class AuthEndpoints
         HttpContext http,
         AppDbContext db,
         PasswordHasher hasher,
+        TokenService tokens,
+        SessieIntrekking intrekking,
         CancellationToken ct)
     {
         var userId = http.User.GetUserId();
-        var gebruiker = await db.Users.IgnoreQueryFilters().FirstOrDefaultAsync(u => u.Id == userId, ct);
+        var gebruiker = await db.Users.IgnoreQueryFilters()
+            .Include(u => u.Installer)
+            .Include(u => u.Household!)
+                .ThenInclude(h => h.Installer)
+            .FirstOrDefaultAsync(u => u.Id == userId, ct);
         if (gebruiker is null) return Results.NotFound();
 
         if (string.IsNullOrEmpty(gebruiker.PasswordHash))
@@ -704,9 +761,14 @@ public static class AuthEndpoints
         }
 
         gebruiker.PasswordHash = hasher.Hash(nieuw);
-        await db.SaveChangesAsync(ct);
 
-        return Results.NoContent();
+        // Alle andere sessies eruit: wie het oude wachtwoord of een gestolen token had, komt er niet meer in.
+        // Dit toestel krijgt een nieuw token mee, zodat de bewoner niet zelf wordt uitgelogd.
+        gebruiker.TokenGeneration++;
+        await db.SaveChangesAsync(ct);
+        intrekking.Vergeten(gebruiker.Id);
+
+        return Results.Ok(BuildResponse(gebruiker, tokens));
     }
 
     private static async Task<IResult> RefreshAsync(

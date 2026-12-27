@@ -96,6 +96,14 @@ public sealed class AuthService
         LoggedIn?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Na een wachtwoordwijziging: de server heeft alle oude sessies ingetrokken, ook die van dit
+    /// toestel, en geeft een nieuw token. Zonder dit zou de bewoner bij de volgende aanroep worden
+    /// uitgelogd door zijn eigen wijziging.
+    /// </summary>
+    public Task WachtwoordGewijzigdAsync(AuthResponse response) =>
+        _tokens.SetAsync(response.Token, response.ExpiresAt);
+
     /// <summary>Na een geslaagde login (bv. om het toestel voor pushmeldingen aan te melden).</summary>
     public event EventHandler? LoggedIn;
 

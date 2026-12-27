@@ -47,6 +47,12 @@ do_backup() {
   fi
   log "dump klaar: $(basename "$file") ($(du -h "$file" | cut -f1))"
 
+  # Nooit een onversleutelde dump de deur uit: er staan e-mailadressen en wachtwoordhashes in.
+  if [ -n "$S3_PATH" ] && [ -z "${BACKUP_PASSPHRASE:-}" ]; then
+    log "FOUT: BACKUP_PASSPHRASE ontbreekt — de dump wordt NIET geüpload. Zet de wachtwoordzin en draai opnieuw."
+    return 1
+  fi
+
   if [ -n "$S3_PATH" ]; then
     if rclone copyto "$file" "s3:${S3_PATH}/$(basename "$file")" --s3-no-check-bucket; then
       log "geüpload naar s3:${S3_PATH}/$(basename "$file")"

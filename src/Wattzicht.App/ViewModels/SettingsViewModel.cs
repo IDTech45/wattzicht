@@ -279,7 +279,8 @@ public partial class SettingsViewModel : BaseViewModel
         try
         {
             IsBusy = true;
-            await _api.WachtwoordWijzigenAsync(HuidigWachtwoord, NieuwWachtwoord);
+            var vernieuwd = await _api.WachtwoordWijzigenAsync(HuidigWachtwoord, NieuwWachtwoord);
+            await _auth.WachtwoordGewijzigdAsync(vernieuwd);
 
             HuidigWachtwoord = string.Empty;
             NieuwWachtwoord = string.Empty;

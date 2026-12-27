@@ -31,6 +31,8 @@ public static class WattzichtClaims
     public const string Role = "role";
     public const string HouseholdId = "household_id";
     public const string InstallerId = "installer_id";
+    /// <summary>Generatie van de sessies van de gebruiker; zie <see cref="User.TokenGeneration"/>.</summary>
+    public const string Generatie = "gen";
 }
 
 /// <summary>Maakt en valideert JWT bearer-tokens.</summary>
@@ -79,7 +81,8 @@ public sealed class TokenService
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
             new(WattzichtClaims.Role, user.Role.ToString()),
-            new(WattzichtClaims.InstallerId, user.InstallerId.ToString())
+            new(WattzichtClaims.InstallerId, user.InstallerId.ToString()),
+            new(WattzichtClaims.Generatie, user.TokenGeneration.ToString(System.Globalization.CultureInfo.InvariantCulture))
         };
 
         if (user.HouseholdId is { } householdId)
@@ -116,6 +119,10 @@ public static class ClaimsPrincipalExtensions
         var value = principal.FindFirst(WattzichtClaims.HouseholdId)?.Value;
         return Guid.TryParse(value, out var id) ? id : null;
     }
+
+    /// <summary>De generatie uit het token; een token van voor de invoering heeft er geen en telt als 0.</summary>
+    public static int GetGeneratie(this ClaimsPrincipal principal) =>
+        int.TryParse(principal.FindFirst(WattzichtClaims.Generatie)?.Value, out var gen) ? gen : 0;
 
     public static Guid GetInstallerId(this ClaimsPrincipal principal)
     {

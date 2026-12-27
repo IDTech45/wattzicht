@@ -226,6 +226,9 @@ public static class SchemaUpgrades
         """ALTER TABLE users ADD COLUMN IF NOT EXISTS "VerifyMailSentAt" timestamp with time zone NULL""",
         """CREATE INDEX IF NOT EXISTS ix_users_verify_token ON users ("VerifyTokenHash")""",
 
+        // 2026-12: sessies van een gebruiker kunnen intrekken (wachtwoord gewijzigd, account opgeëist).
+        """ALTER TABLE users ADD COLUMN IF NOT EXISTS "TokenGeneration" integer NOT NULL DEFAULT 0""",
+
         // 2026-12: wachtwoord vergeten. Eigen sleutel, los van de bevestigingssleutel, want die
         // twee mogen elkaar niet overschrijven.
         """ALTER TABLE users ADD COLUMN IF NOT EXISTS "ResetTokenHash" character varying(64) NULL""",

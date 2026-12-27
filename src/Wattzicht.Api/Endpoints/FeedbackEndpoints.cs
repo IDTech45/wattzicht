@@ -23,6 +23,9 @@ public static class FeedbackEndpoints
     /// <summary>Langer dan dit leest niemand, en het past ook niet in de kolom.</summary>
     private const int MaxTekst = 4000;
 
+    /// <summary>Zoveel opmerkingen mag één account per dag insturen.</summary>
+    internal const int MaxPerDag = 5;
+
     /// <summary>Korter dan dit is geen opmerking maar een misklik.</summary>
     private const int MinTekst = 3;
 
@@ -87,6 +90,15 @@ public static class FeedbackEndpoints
                 .Where(u => u.Id == gebruiker)
                 .Select(u => u.Email)
                 .FirstOrDefaultAsync(ct);
+
+        // Vijf opmerkingen per dag per account. Elke opmerking is een mail naar de beheerder; zonder grens
+        // kan één (onbevestigd) account die postbus laten vollopen.
+        var sinds = clock.GetUtcNow().AddDays(-1);
+        if (gebruiker != Guid.Empty
+            && await db.Feedback.CountAsync(f => f.UserId == gebruiker && f.CreatedAt >= sinds, ct) >= MaxPerDag)
+        {
+            return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        }
 
         var feedback = new Feedback
         {

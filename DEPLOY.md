@@ -176,3 +176,11 @@ geoefend is een aanname, geen zekerheid.
 - `Monitoring:StilteGrensMinuten` (standaard 30) bepaalt wanneer de wachter een fout logt. Staat er
   een Sentry-DSN, dan komt die fout meteen binnen als melding.
 - `Sentry:Dsn` (env `Sentry__Dsn`) zet foutmonitoring aan. Zonder DSN blijft de SDK uit.
+
+## Beveiliging, 27-12-2026: wat er bij de deploy verandert
+
+- **Netwerken.** De database en de back-up hangen nu aan een eigen netwerk (`wz-intern`) en niet meer aan het gedeelde `dokploy-network`. De api zit op allebei en wijst met `Host=wattzicht-postgres` naar de database. Controleer na de eerste deploy dat de api start en dat de back-up draait (`docker logs wattzicht-backup`).
+- **Back-up.** Zonder `BACKUP_PASSPHRASE` uploadt de back-up niet meer. Zet de wachtwoordzin in Dokploy voordat je deployt, anders loopt er geen off-site back-up meer.
+- **Links in mails.** Zet `Api__PublicUrl` (bijvoorbeeld `https://api.wattzicht.nl`) in Dokploy. Zonder die instelling volgt de link in de bevestigingsmail de kopregels van het verzoek, zoals voorheen.
+- **Sessies.** Wachtwoord wijzigen, wachtwoord herstellen en het opeisen van een onbevestigd account trekken oude tokens in (`users.TokenGeneration`, de kolom komt er vanzelf bij). De app krijgt na een wachtwoordwijziging een nieuw token terug; een oudere app-versie moet na een wijziging opnieuw inloggen.
+- **Meldingen van Apple en Google** worden bij de store nagevraagd. Zonder `Store:Apple:*` en `Store:Google:*` op de server doen ze niets.

@@ -77,11 +77,23 @@ public sealed class SmtpMailVerzender(IConfiguration config, ILogger<SmtpMailVer
 
     public bool Ingesteld => !string.IsNullOrWhiteSpace(_instellingen.Host);
 
+    /// <summary>Vervangt de waarde van token=, sleutel= en key= in een tekst door ***.</summary>
+    internal static string SleutelsMaskeren(string tekst) =>
+        System.Text.RegularExpressions.Regex.Replace(
+            tekst, @"(?i)\b(token|sleutel|key)=[^&\s""'<>]+", "$1=***");
+
     public async Task<string?> VerstuurAsync(string naar, string onderwerp, string tekst, CancellationToken ct = default)
     {
         if (!Ingesteld)
         {
-            logger.LogInformation("[MAIL] Aan: {Naar} | Onderwerp: {Onderwerp}\n{Tekst}", naar, onderwerp, tekst);
+            // In productie nooit de sleutel uit een link in het logboek: de logs gaan als breadcrumbs mee naar
+            // Sentry, en met zo'n link kom je in een account. Lokaal blijft de link leesbaar, want daar
+            // is het logboek juist de manier om hem te openen.
+            var gelogd = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Production",
+                StringComparison.OrdinalIgnoreCase)
+                ? SleutelsMaskeren(tekst)
+                : tekst;
+            logger.LogInformation("[MAIL] Aan: {Naar} | Onderwerp: {Onderwerp}\n{Tekst}", naar, onderwerp, gelogd);
             return "Er is geen mailserver ingesteld (MAIL_HOST); de mail is alleen gelogd.";
         }
 

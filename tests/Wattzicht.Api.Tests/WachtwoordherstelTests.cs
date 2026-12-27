@@ -61,6 +61,22 @@ public sealed class WachtwoordherstelTests
     }
 
     [Fact]
+    public async Task Een_herstel_zet_alle_bestaande_sessies_buiten()
+    {
+        // Wie zijn wachtwoord kwijt is, is soms ook een token kwijt. Het token dat de aanvaller had
+        // draagt generatie 0; na het herstel hoort de gebruiker op 1 te staan.
+        await using var db = Db();
+        var gebruiker = await NieuweGebruiker(db);
+        Assert.Equal(0, gebruiker.TokenGeneration);
+
+        await Dienst(db).VraagAanAsync(gebruiker.Email, "https://wattzicht.nl", "nl");
+        await Dienst(db).HerstelAsync(Sleutel(), "nieuwgeheim123");
+
+        var na = await db.Users.FirstAsync(u => u.Id == gebruiker.Id);
+        Assert.Equal(1, na.TokenGeneration);
+    }
+
+    [Fact]
     public async Task De_sleutel_staat_niet_leesbaar_in_de_database()
     {
         await using var db = Db();
