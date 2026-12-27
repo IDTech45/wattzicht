@@ -28,6 +28,31 @@ public sealed class ConnectorRegistry
 /// <summary>DI-registratie van alle connectors.</summary>
 public static class ConnectorServiceCollectionExtensions
 {
+    /// <summary>
+    /// De handler voor merken waarvan de bewoner het adres zelf invult. Verbindt alleen met openbare
+    /// adressen (zie <see cref="ServerAdres"/>) en volgt geen doorverwijzingen, want een doorverwijzing is
+    /// de eenvoudigste weg om van een openbaar adres alsnog naar een intern adres te komen.
+    /// </summary>
+    internal static SocketsHttpHandler MaakAdresHandler(bool zelfondertekend)
+    {
+        var handler = new SocketsHttpHandler
+        {
+            ConnectCallback = ServerAdres.VerbindAsync,
+            AllowAutoRedirect = false,
+            UseProxy = false,
+        };
+
+        // Een laadpaal draagt een zelfondertekend certificaat op een IP-adres. Daar valt niets aan te
+        // controleren, dus alleen voor Alfen zetten we de controle uit. Dat kan nu zonder zorg: het
+        // adres is hierboven al beperkt tot het openbare internet.
+        if (zelfondertekend)
+        {
+            handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+        }
+
+        return handler;
+    }
+
     public static IServiceCollection AddDeviceConnectors(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpClient(GrowattConnector.HttpClientName, client =>
@@ -38,11 +63,13 @@ public static class ConnectorServiceCollectionExtensions
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Wattzicht/0.1");
         });
 
+        // Sessy, Alfen en Peblar: het adres typt de bewoner zelf in. Alle drie gaan via ServerAdres, dat
+        // alleen openbare adressen doorlaat en geen doorverwijzingen volgt.
         services.AddHttpClient(SessyConnector.HttpClientName, client =>
         {
             client.Timeout = TimeSpan.FromSeconds(10);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Wattzicht/0.1");
-        });
+        }).ConfigurePrimaryHttpMessageHandler(() => MaakAdresHandler(zelfondertekend: false));
 
         // Een laadpaal draagt een zelfondertekend certificaat op een IP-adres. Daar valt niets aan te
         // controleren, dus voor deze ene client zetten we de controle uit. Dat mag hier: het verkeer
@@ -51,10 +78,7 @@ public static class ConnectorServiceCollectionExtensions
         {
             client.Timeout = TimeSpan.FromSeconds(10);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Wattzicht/0.1");
-        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
-        {
-            ServerCertificateCustomValidationCallback = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator,
-        });
+        }).ConfigurePrimaryHttpMessageHandler(() => MaakAdresHandler(zelfondertekend: true));
 
         services.AddHttpClient(EnphaseConnector.HttpClientName, client =>
         {
@@ -79,7 +103,7 @@ public static class ConnectorServiceCollectionExtensions
         {
             client.Timeout = TimeSpan.FromSeconds(8);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Wattzicht/0.1");
-        });
+        }).ConfigurePrimaryHttpMessageHandler(() => MaakAdresHandler(zelfondertekend: false));
 
         services.AddHttpClient(EaseeConnector.HttpClientName, client =>
         {

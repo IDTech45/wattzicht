@@ -1436,6 +1436,17 @@ public static class HouseholdEndpoints
             credentials["host"] = ip;
         }
 
+        // Bij deze merken belt onze server het adres dat de bewoner intypt. Alleen openbare adressen: een
+        // naam als "wattzicht-postgres" of een adres als 172.17.0.1 is anders een gaatje naar ons eigen
+        // netwerk. Zie ServerAdres.
+        if (request.Brand is DeviceBrand.Alfen or DeviceBrand.Peblar or DeviceBrand.Sessy
+            && credentials.TryGetValue("host", out var ingetypt)
+            && !ServerAdres.Controleer(ingetypt, out var adresReden))
+        {
+            return Results.Problem(title: adresReden ?? ServerAdres.BinnenNetwerkTekst,
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
         ConnectResult result;
         try
         {
