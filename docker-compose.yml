@@ -50,6 +50,9 @@ services:
       # adres gebruikt moet niet stilvallen op een CORS-fout waar niemand iets van ziet.
       Cors__AllowedOrigins__2: ${CORS_ORIGIN_2:-https://wattzicht.com}
       Cors__AllowedOrigins__3: ${CORS_ORIGIN_3:-https://wattzicht.laadcash.nl}
+      # Het adres in de link van bevestigings- en herstelmails staat vast, zodat hij niet van de kopregels
+      # van een verzoek afhangt.
+      Api__PublicUrl: ${API_PUBLIC_URL:-https://api.wattzicht.nl}
       Seed__Enabled: ${SEED_ENABLED:-true}
       Seed__AdminAccount: ${SEED_ADMIN_ACCOUNT:-}
       Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-}
