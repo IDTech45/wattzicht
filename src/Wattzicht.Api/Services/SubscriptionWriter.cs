@@ -56,6 +56,21 @@ public sealed class SubscriptionWriter(AppDbContext db, TimeProvider clock, ILog
 
         var now = clock.GetUtcNow();
 
+        // Een store-aankoop hoort bij één woning. Het nummer staat gewoon op de telefoon van wie hem
+        // kocht, dus zonder deze regel kon één abonnement van 1,99 op elke woning worden gezet die het
+        // nummer aanbood: vrienden, of honderd woningen die een bot had aangemaakt. Loopt de aankoop
+        // nog bij een andere woning, dan wijzen we hem hier af. Is die woning er klaar mee (verlopen,
+        // opgezegd), dan kan het nummer naar een nieuw account, bijvoorbeeld na een nieuwe telefoon.
+        if (!string.IsNullOrEmpty(externalId) && source is SubscriptionSource.Apple or SubscriptionSource.Google)
+        {
+            var elders = await db.Subscriptions.IgnoreQueryFilters()
+                .AnyAsync(s => s.ExternalId == externalId
+                               && s.HouseholdId != homeId
+                               && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Pending)
+                               && (s.EndsAt == null || s.EndsAt > now), ct);
+            if (elders) throw new AankoopAlInGebruikException();
+        }
+
         // Bestaat deze store-aankoop al? Dan is dit een verlenging en geen nieuw abonnement. Meldingen
         // van Apple en Google komen soms dubbel binnen, dus dit moet hetzelfde antwoord blijven geven.
         if (!string.IsNullOrEmpty(externalId))
@@ -185,3 +200,7 @@ public sealed class SubscriptionWriter(AppDbContext db, TimeProvider clock, ILog
         }
     }
 }
+
+/// <summary>Deze store-aankoop loopt al bij een andere woning.</summary>
+public sealed class AankoopAlInGebruikException()
+    : Exception("Deze aankoop wordt al gebruikt voor een ander Wattzicht-account.");

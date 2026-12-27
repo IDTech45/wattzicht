@@ -13,12 +13,17 @@ namespace Wattzicht.Api.Services;
 /// </param>
 /// <param name="ExpiresAt">Tot wanneer deze periode loopt.</param>
 /// <param name="Error">Waarom het misging, als het misging.</param>
+/// <param name="Technisch">
+/// De controle zelf mislukte (niet ingesteld, geen antwoord, een foutcode van de store). Dan weten we
+/// niets over het abonnement en mag er niets op worden gestopt of verlengd.
+/// </param>
 public sealed record StoreReceipt(
     bool Valid,
     string? ProductId,
     string? OriginalTransactionId,
     DateTimeOffset? ExpiresAt,
-    string? Error);
+    string? Error,
+    bool Technisch = false);
 
 /// <summary>Controleert een aankoop bij Apple of Google.</summary>
 public interface IStoreVerifier
@@ -95,7 +100,7 @@ public sealed class AppleStoreVerifier(
     {
         if (!Configured)
         {
-            return Mislukt("Apple is op de server nog niet ingesteld (Store:Apple:*).");
+            return Mislukt("Apple is op de server nog niet ingesteld (Store:Apple:*).", technisch: true);
         }
 
         if (string.IsNullOrWhiteSpace(receipt))
@@ -117,7 +122,7 @@ public sealed class AppleStoreVerifier(
             {
                 logger.LogWarning("Apple gaf {Status} bij het controleren van een aankoop: {Body}",
                     (int)response.StatusCode, Kort(raw));
-                return Mislukt($"Apple kon deze aankoop niet bevestigen ({(int)response.StatusCode}).");
+                return Mislukt($"Apple kon deze aankoop niet bevestigen ({(int)response.StatusCode}).", technisch: true);
             }
 
             return LeesAntwoord(raw);
@@ -125,7 +130,7 @@ public sealed class AppleStoreVerifier(
         catch (Exception ex)
         {
             logger.LogError(ex, "Apple-controle mislukt");
-            return Mislukt("De controle bij Apple lukte niet.");
+            return Mislukt("De controle bij Apple lukte niet.", technisch: true);
         }
     }
 
@@ -225,7 +230,8 @@ public sealed class AppleStoreVerifier(
     private static string Base64Url(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    private static StoreReceipt Mislukt(string reden) => new(false, null, null, null, reden);
+    private static StoreReceipt Mislukt(string reden, bool technisch = false) =>
+        new(false, null, null, null, reden, technisch);
 
     private static string Kort(string? s) => string.IsNullOrEmpty(s) ? "(leeg)" : s.Length > 300 ? s[..300] + "…" : s;
 }
@@ -260,7 +266,7 @@ public sealed class GoogleStoreVerifier(
     {
         if (!Configured)
         {
-            return new StoreReceipt(false, null, null, null, "Google is op de server nog niet ingesteld (Store:Google:*).");
+            return new StoreReceipt(false, null, null, null, "Google is op de server nog niet ingesteld (Store:Google:*).", Technisch: true);
         }
 
         if (string.IsNullOrWhiteSpace(receipt))
@@ -284,7 +290,7 @@ public sealed class GoogleStoreVerifier(
                 logger.LogWarning("Google gaf {Status} bij het controleren van een aankoop: {Body}",
                     (int)response.StatusCode, raw.Length > 300 ? raw[..300] : raw);
                 return new StoreReceipt(false, null, null, null,
-                    $"Google kon deze aankoop niet bevestigen ({(int)response.StatusCode}).");
+                    $"Google kon deze aankoop niet bevestigen ({(int)response.StatusCode}).", Technisch: true);
             }
 
             return LeesAntwoord(raw, receipt);
@@ -292,7 +298,7 @@ public sealed class GoogleStoreVerifier(
         catch (Exception ex)
         {
             logger.LogError(ex, "Google-controle mislukt");
-            return new StoreReceipt(false, null, null, null, "De controle bij Google lukte niet.");
+            return new StoreReceipt(false, null, null, null, "De controle bij Google lukte niet.", Technisch: true);
         }
     }
 

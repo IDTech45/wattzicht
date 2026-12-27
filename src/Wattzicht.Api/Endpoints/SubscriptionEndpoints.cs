@@ -101,8 +101,18 @@ public static class SubscriptionEndpoints
         var duur = bon.ExpiresAt is { } tot ? tot - DateTimeOffset.UtcNow : StoreProducts.Duur(bon.ProductId);
         var bron = platform == "apple" ? SubscriptionSource.Apple : SubscriptionSource.Google;
 
-        var wissel = await subscriptions.StartAsync(
-            homeId, bron, duur, bon.OriginalTransactionId, ct: ct);
+        SubscriptionChange wissel;
+        try
+        {
+            wissel = await subscriptions.StartAsync(
+                homeId, bron, duur, bon.OriginalTransactionId, ct: ct);
+        }
+        catch (AankoopAlInGebruikException ex)
+        {
+            return Results.Problem(
+                title: ex.Message + " Zet het eerst uit bij dat account, of neem contact met ons op.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
 
         return Results.Ok(new VerifyPurchaseResultDto(
             Entitlement: await entitlement.GetForHomeAsync(homeId, ct),
@@ -121,6 +131,7 @@ public static class SubscriptionEndpoints
     private static async Task<IResult> AppleNotificationAsync(
         AppleNotificationRequest request,
         AppDbContext db,
+        IEnumerable<IStoreVerifier> verifiers,
         SubscriptionWriter subscriptions,
         TimeProvider clock,
         ILoggerFactory loggerFactory,
@@ -146,7 +157,7 @@ public static class SubscriptionEndpoints
             return Results.Ok();
         }
 
-        await VerwerkMeldingAsync(db, subscriptions, clock, log, "apple", origineel, type, transactie, ct);
+        await VerwerkMeldingAsync(db, verifiers, subscriptions, clock, log, "apple", origineel, type, ct);
         return Results.Ok();
     }
 
@@ -156,6 +167,7 @@ public static class SubscriptionEndpoints
     private static async Task<IResult> GoogleNotificationAsync(
         GoogleNotificationRequest request,
         AppDbContext db,
+        IEnumerable<IStoreVerifier> verifiers,
         SubscriptionWriter subscriptions,
         TimeProvider clock,
         ILoggerFactory loggerFactory,
@@ -197,26 +209,38 @@ public static class SubscriptionEndpoints
             return Results.Ok();
         }
 
-        await VerwerkMeldingAsync(db, subscriptions, clock, log, "google", token, type, null, ct);
+        await VerwerkMeldingAsync(db, verifiers, subscriptions, clock, log, "google", token, type, ct);
         return Results.Ok();
     }
 
     /// <summary>
-    /// Wat een melding met het abonnement doet. Bewust alleen de einddatum bijwerken of stoppen: een
-    /// melding is geen bewijs van betaling, dus er komt hier nooit een nieuw abonnement uit. Een
-    /// aankoop die wij niet kennen laten we met rust; die komt binnen via /verify zodra de app opent.
+    /// Wat een melding met het abonnement doet.
+    ///
+    /// Een melding is alleen een aanleiding om opnieuw bij de store na te vragen, nooit het bewijs zelf.
+    /// De meldingen komen binnen op een openbaar adres en we controleren niet wie ze stuurt, dus iedereen
+    /// met een transactienummer kon een "verlengd tot 2099" sturen en Plus houden zonder te betalen, of
+    /// andermans abonnement stoppen. Daarom lezen we de einddatum nooit uit de melding, maar vragen we
+    /// de store hoe het er nu voor staat en volgen we dat antwoord. Kan de store niet worden bereikt,
+    /// dan gebeurt er niets: de volgende melding of de app zet het recht.
+    ///
+    /// Bewust alleen de einddatum bijwerken of stoppen: er komt hier nooit een nieuw abonnement uit.
+    /// Een aankoop die wij niet kennen laten we met rust; die komt binnen via /verify zodra de app opent.
     /// </summary>
-    private static async Task VerwerkMeldingAsync(
+    internal static async Task VerwerkMeldingAsync(
         AppDbContext db,
+        IEnumerable<IStoreVerifier> verifiers,
         SubscriptionWriter subscriptions,
         TimeProvider clock,
         ILogger log,
         string platform,
         string externalId,
         string? type,
-        System.Text.Json.JsonElement? transactie,
         CancellationToken ct)
     {
+        var gestopt = type is "EXPIRED" or "REFUND" or "REVOKE" or "13" or "12" or "3";
+        var verlengd = type is "DID_RENEW" or "SUBSCRIBED" or "2" or "1" or "4" or "7";
+        if (!gestopt && !verlengd) return;
+
         var rij = await db.Subscriptions.IgnoreQueryFilters()
             .FirstOrDefaultAsync(s => s.ExternalId == externalId, ct);
 
@@ -226,28 +250,42 @@ public static class SubscriptionEndpoints
             return;
         }
 
+        var verifier = verifiers.FirstOrDefault(v => v.Platform == platform);
+        if (verifier is null || !verifier.Configured)
+        {
+            log.LogWarning("{Platform}-melding {Type} niet verwerkt: de store is op de server niet ingesteld.", platform, type);
+            return;
+        }
+
+        var bon = await verifier.VerifyAsync(externalId, ct);
+        if (bon.Technisch)
+        {
+            log.LogWarning("{Platform}-melding {Type} niet verwerkt: de store kon niet worden gecontroleerd ({Fout}).",
+                platform, type, bon.Error);
+            return;
+        }
+
         var now = clock.GetUtcNow();
-        var gestopt = type is "EXPIRED" or "REFUND" or "REVOKE" or "13" or "12" or "3";
-        var verlengd = type is "DID_RENEW" or "SUBSCRIBED" or "2" or "1" or "4" or "7";
+        if (bon.Valid && bon.ExpiresAt is { } tot && tot > now)
+        {
+            // De store zegt dat het loopt: de einddatum is die van de store, niet die uit de melding.
+            if (rij.Status != SubscriptionStatus.Active || rij.EndsAt != tot)
+            {
+                rij.Status = SubscriptionStatus.Active;
+                rij.EndsAt = tot;
+                await db.SaveChangesAsync(ct);
+                log.LogInformation("Abonnement van woning {Home} loopt tot {Tot:u} volgens {Platform}",
+                    rij.HouseholdId, tot, platform);
+            }
+
+            return;
+        }
 
         if (gestopt)
         {
             await subscriptions.StopAsync(rij.HouseholdId, $"{platform}: {type}", ct);
-            log.LogInformation("Abonnement van woning {Home} gestopt door {Platform}-melding {Type}",
+            log.LogInformation("Abonnement van woning {Home} gestopt: {Platform} bevestigt dat het niet meer loopt ({Type})",
                 rij.HouseholdId, platform, type);
-            return;
-        }
-
-        if (verlengd)
-        {
-            var tot = transactie is null ? null : Millis(transactie.Value, "expiresDate");
-            rij.Status = SubscriptionStatus.Active;
-            rij.EndsAt = tot ?? (rij.EndsAt is { } huidig && huidig > now
-                ? huidig + TimeSpan.FromDays(31)
-                : now + TimeSpan.FromDays(31));
-            await db.SaveChangesAsync(ct);
-            log.LogInformation("Abonnement van woning {Home} verlengd tot {Tot:u} door {Platform}",
-                rij.HouseholdId, rij.EndsAt, platform);
         }
     }
 
