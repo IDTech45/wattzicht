@@ -45,9 +45,9 @@ const aantalKlanten = ref<string>('')
 
 const heeftFouten = computed(() => Object.keys(fouten.value).length > 0 || !!algemeneFout.value)
 
-/** De prijzen die we tonen. Per jaar is twee maanden goedkoper dan twaalf keer per maand. */
-const PRIJS_MAAND = 2
-const PRIJS_JAAR = 20
+/** De prijzen van Plus, zoals in de stores (docs/VERDIENMODEL.md). Plus gaat open op 1 januari 2027; tot dan is alles gratis. */
+const PRIJS_MAAND = '1,99'
+const PRIJS_JAAR = '19,99'
 
 function kies(nieuweRol: Rol) {
   rol.value = nieuweRol
@@ -174,7 +174,7 @@ async function alIngelogd() {
             <span class="keuze__uitleg">
               Je ziet live wat je opwekt, gebruikt en bespaart. Welk merk je ook hebt.
             </span>
-            <span class="keuze__prijs">Gratis via je installateur, of € {{ PRIJS_MAAND }} per maand</span>
+            <span class="keuze__prijs">Gratis tot 1 januari 2027, daarna via je installateur of € {{ PRIJS_MAAND }} per maand</span>
           </button>
 
           <button type="button" class="keuze__kaart" @click="kies('installateur')">
@@ -288,7 +288,7 @@ async function alIngelogd() {
           <h2>Wat je betaalt</h2>
           <fieldset class="plannen">
             <legend class="veld__hint">
-              Er wordt nu nog niets afgeschreven; we leggen alleen vast wat je kiest.
+              Tot 1 januari 2027 is alles gratis en wordt er niets afgeschreven. We leggen alleen vast wat je daarna kiest.
             </legend>
 
             <label class="plan" :class="{ 'plan--aan': plan === 'installer' }">
@@ -310,7 +310,7 @@ async function alIngelogd() {
               <span class="plan__kop">Per jaar</span>
               <span class="plan__prijs">€ {{ PRIJS_JAAR }}<small> / jaar</small></span>
               <span class="plan__uitleg">
-                Twee maanden goedkoper dan twaalf keer € {{ PRIJS_MAAND }}.
+                Bijna twee maanden goedkoper dan twaalf keer € {{ PRIJS_MAAND }}.
               </span>
             </label>
           </fieldset>
