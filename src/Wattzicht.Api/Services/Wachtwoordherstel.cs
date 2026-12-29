@@ -75,18 +75,29 @@ public sealed class Wachtwoordherstel(
             return;
         }
 
-        // Wie met Google of Apple binnenkwam heeft hier niets te herstellen. Een mail sturen zou
-        // hem naar een scherm leiden waar hij een wachtwoord zet dat hij nooit gebruikt.
-        if (string.IsNullOrEmpty(gebruiker.PasswordHash))
-        {
-            logger.LogInformation("Herstelmail gevraagd voor {Gebruiker}, maar dat account logt in met een provider.", gebruiker.Id);
-            return;
-        }
-
         var nu = clock.GetUtcNow();
         if (gebruiker.ResetMailSentAt is not null && nu - gebruiker.ResetMailSentAt.Value < PauzeTussenMails)
         {
             logger.LogInformation("Herstelmail voor {Gebruiker} overgeslagen; de pauze loopt nog.", gebruiker.Id);
+            return;
+        }
+
+        // Wie met Google of Apple binnenkwam heeft geen wachtwoord om te herstellen. Een herstellink zou hem
+        // naar een scherm leiden waar hij een wachtwoord zet dat hij nooit gebruikt. Hij krijgt wel een mail
+        // die zegt hoe hij wél binnenkomt: stil blijven liet Murat Goncu (29-12-2026) wachten op iets dat
+        // nooit kwam. De mail gaat alleen naar de eigenaar van het adres, dus dit verklapt niets aan een vreemde.
+        if (string.IsNullOrEmpty(gebruiker.PasswordHash))
+        {
+            gebruiker.ResetMailSentAt = nu;
+            await db.SaveChangesAsync(ct);
+
+            var uitleg = await mail.VerstuurAsync(
+                gebruiker.Email,
+                Teksten.T(taal, "mail.herstel.provider.onderwerp"),
+                Teksten.T(taal, "mail.herstel.provider.tekst"),
+                ct);
+            if (uitleg is not null)
+                logger.LogWarning("Uitleg inloggen met provider aan {Gebruiker} niet verstuurd: {Fout}", gebruiker.Id, uitleg);
             return;
         }
 

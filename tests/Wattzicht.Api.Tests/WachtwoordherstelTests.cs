@@ -171,19 +171,30 @@ public sealed class WachtwoordherstelTests
     }
 
     /// <summary>
-    /// Wie met Google of Apple binnenkwam heeft geen wachtwoord. Een herstelmail zou hem naar een
-    /// scherm sturen waar hij iets instelt dat hij nooit gebruikt.
+    /// Wie met Google of Apple binnenkwam heeft geen wachtwoord. Een herstellink zou hem naar een
+    /// scherm sturen waar hij iets instelt dat hij nooit gebruikt, maar stil blijven laat hem wachten
+    /// op een mail die nooit komt (Murat Goncu, 29-12-2026): hij krijgt een uitleg zonder link.
     /// </summary>
     [Fact]
-    public async Task Een_account_zonder_wachtwoord_krijgt_geen_herstelmail()
+    public async Task Een_account_zonder_wachtwoord_krijgt_uitleg_in_plaats_van_een_herstellink()
     {
         await using var db = Db();
         var gebruiker = await NieuweGebruiker(db, "viagoogle@voorbeeld.nl");
         gebruiker.PasswordHash = string.Empty;
         await db.SaveChangesAsync();
 
-        await Dienst(db).VraagAanAsync(gebruiker.Email, "https://wattzicht.nl", "nl");
+        await Dienst(db).VraagAanAsync(gebruiker.Email, "https://wattzicht.nl", "tr");
 
+        Assert.NotNull(_post.Laatste);
+        var tekst = _post.Laatste!.Value.Tekst;
+        Assert.Contains("Google", tekst);
+        Assert.DoesNotContain("wachtwoord-herstellen", tekst);
+        Assert.DoesNotContain("token=", tekst);
+        Assert.Null((await db.Users.SingleAsync(u => u.Id == gebruiker.Id)).ResetTokenHash);
+
+        // En ook die mail komt maar één keer per pauze.
+        _post.Wis();
+        await Dienst(db).VraagAanAsync(gebruiker.Email, "https://wattzicht.nl", "tr");
         Assert.Null(_post.Laatste);
     }
 

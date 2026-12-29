@@ -238,8 +238,8 @@ public static class TekstenEn
         ["inlog.account-niet-geaccepteerd"] = "That account was not accepted. Try again, or sign up with your email address.",
         ["inlog.wachtwoord-vergeten"] = "Forgot your password?",
         ["inlog.wachtwoord-vergeten-mislukt"] = "We could not open the browser. Go to wattzicht.nl/wachtwoord-vergeten.",
-        ["inlog.wachtwoord-klopt-niet"] = "Email or password is incorrect.",
-        ["inlog.adres-bestaat-al"] = "An account already exists for this address. Log in with your password.",
+        ["inlog.wachtwoord-klopt-niet"] = "Email or password is incorrect. Did you sign up with Google or Apple? Use that button instead.",
+        ["inlog.adres-bestaat-al"] = "An account already exists for this address. Log in with your password, or with Google or Apple if that is how you signed up.",
         ["inlog.aanmelden-lukte-niet"] = "Signing up did not work. Check your details.",
         ["inlog.geef-huishouden-naam"] = "Give your household a name, for example Home.",
         ["inlog.wachtwoord-te-kort"] = "Choose a password of at least 8 characters.",
@@ -296,7 +296,7 @@ public static class TekstenEn
         ["meer.openen-lukt-niet"] = "Cannot open",
         ["meer.offertepagina-niet-geopend"] = "The quote page could not be opened.",
         ["meer.uitloggen-vraag"] = "Log out?",
-        ["meer.uitloggen-uitleg"] = "You can log in again afterwards with your email and password.",
+        ["meer.uitloggen-uitleg"] = "You can log in again afterwards the same way as before: with Google, Apple or your email and password.",
         ["merk.growatt"] = "Inverter or battery via your ShinePhone account",
         ["merk.solax"] = "Inverter, or hybrid with battery, via SolaXCloud",
         ["merk.solax-laadpaal"] = "Smart EV Charger with MID meter via SolaXCloud",
@@ -822,6 +822,8 @@ public static class TekstenEn
 
         // ---- bevestiging van het e-mailadres ----
         ["mail.herstel.onderwerp"] = "Reset your Wattzicht password",
+        ["mail.herstel.provider.onderwerp"] = "Logging in to Wattzicht with Google or Apple",
+        ["mail.herstel.provider.tekst"] = "Hi,\n\nSomeone asked to reset the password of your Wattzicht account. This account was created with Google or Apple, so it has no password. Open the app, tap \"Continue with Google\" or \"Continue with Apple\" and choose the same account as the first time.\n\nDid you not ask for this? Then you do not need to do anything.\n\nWattzicht",
         ["mail.herstel.tekst"] = "Hi,\n\nSomeone asked to reset your Wattzicht password. Use the link below to set a new one.\n\n{0}\n\nThe link works for {1} hours and can be used once. Did you not ask for this? Then do nothing; your current password keeps working.\n\nWattzicht",
         ["mail.bevestig.onderwerp"] = "Confirm your email address for Wattzicht",
         ["mail.bevestig.tekst"] = "Hi,\n\nYou created a Wattzicht account. Confirm your email address using the link below, so we know we can reach you.\n\n{0}\n\nThe link works for seven days. Did you not sign up? Then do nothing. Without confirmation the account disappears on its own.\n\nWattzicht",

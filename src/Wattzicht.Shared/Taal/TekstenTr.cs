@@ -243,8 +243,8 @@ public static class TekstenTr
         ["inlog.account-niet-geaccepteerd"] = "Bu hesap kabul edilmedi. Tekrar deneyin veya e-posta adresinizle kaydolun.",
         ["inlog.wachtwoord-vergeten"] = "Parolanızı mı unuttunuz?",
         ["inlog.wachtwoord-vergeten-mislukt"] = "Tarayıcı açılamadı. wattzicht.nl/wachtwoord-vergeten adresine gidin.",
-        ["inlog.wachtwoord-klopt-niet"] = "E-posta veya şifre doğru değil.",
-        ["inlog.adres-bestaat-al"] = "Bu adrese ait bir hesap var. Şifrenizle giriş yapın.",
+        ["inlog.wachtwoord-klopt-niet"] = "E-posta veya şifre doğru değil. Google veya Apple ile mi kaydoldunuz? O zaman o düğmeyi kullanın.",
+        ["inlog.adres-bestaat-al"] = "Bu adrese ait bir hesap var. Şifrenizle giriş yapın; Google veya Apple ile kaydolduysanız o düğmeyi kullanın.",
         ["inlog.aanmelden-lukte-niet"] = "Kayıt olmadı. Bilgilerinizi kontrol edin.",
         ["inlog.geef-huishouden-naam"] = "Evinize bir ad verin, örneğin Ev.",
         ["inlog.wachtwoord-te-kort"] = "En az 8 karakterli bir şifre seçin.",
@@ -301,7 +301,7 @@ public static class TekstenTr
         ["meer.openen-lukt-niet"] = "Açılamıyor",
         ["meer.offertepagina-niet-geopend"] = "Teklif sayfası açılamadı.",
         ["meer.uitloggen-vraag"] = "Çıkış yapılsın mı?",
-        ["meer.uitloggen-uitleg"] = "Sonrasında e-posta ve şifrenizle yeniden giriş yapabilirsiniz.",
+        ["meer.uitloggen-uitleg"] = "Sonrasında daha önce kullandığınız yöntemle yeniden giriş yapabilirsiniz: Google, Apple veya e-posta ve şifre.",
         ["merk.growatt"] = "ShinePhone hesabı üzerinden inverter veya batarya",
         ["merk.solax"] = "SolaXCloud üzerinden inverter veya bataryalı hibrit",
         ["merk.solax-laadpaal"] = "SolaXCloud üzerinden MID sayaçlı Smart EV Charger",
@@ -827,6 +827,8 @@ public static class TekstenTr
 
         // ---- bevestiging van het e-mailadres ----
         ["mail.herstel.onderwerp"] = "Wattzicht parolanızı sıfırlayın",
+        ["mail.herstel.provider.onderwerp"] = "Wattzicht'e Google veya Apple ile giriş",
+        ["mail.herstel.provider.tekst"] = "Merhaba,\n\nWattzicht hesabınızın parolasının sıfırlanması istendi. Bu hesap Google veya Apple ile oluşturulduğu için bir parolası yok. Uygulamayı açın, \"Google ile devam et\" veya \"Apple ile devam et\" düğmesine dokunun ve ilk seferde kullandığınız hesabı seçin.\n\nBunu siz istemediyseniz hiçbir şey yapmanız gerekmez.\n\nWattzicht",
         ["mail.herstel.tekst"] = "Merhaba,\n\nWattzicht parolanızın sıfırlanması istendi. Yeni bir parola belirlemek için aşağıdaki bağlantıyı kullanın.\n\n{0}\n\nBağlantı {1} saat geçerlidir ve bir kez kullanılabilir. Bunu siz istemediyseniz hiçbir şey yapmayın; mevcut parolanız çalışmaya devam eder.\n\nWattzicht",
         ["mail.bevestig.onderwerp"] = "Wattzicht için e-posta adresinizi onaylayın",
         ["mail.bevestig.tekst"] = "Merhaba,\n\nBir Wattzicht hesabı oluşturdunuz. Size ulaşabildiğimizden emin olmak için aşağıdaki bağlantıyla e-posta adresinizi onaylayın.\n\n{0}\n\nBağlantı yedi gün geçerlidir. Kaydolmadıysanız hiçbir şey yapmayın. Onaylanmayan hesap kendiliğinden silinir.\n\nWattzicht",

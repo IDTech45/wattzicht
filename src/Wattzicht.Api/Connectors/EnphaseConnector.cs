@@ -689,6 +689,11 @@ public sealed class EnphaseConnector(
         return client;
     }
 
+    /// <summary>De API-sleutel hoort niet in een logregel: die gaat ook als breadcrumb naar Sentry.</summary>
+    internal static string ZonderSleutel(string url) =>
+        System.Text.RegularExpressions.Regex.Replace(url, @"([?&](?:key|api_key|access_token|refresh_token)=)[^&]*", "$1***",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     private async Task<JsonDocument> GetAsync(HttpClient client, string url, string clientId, CancellationToken ct)
     {
         Rem(clientId);
@@ -698,7 +703,7 @@ public sealed class EnphaseConnector(
 
         if (!response.IsSuccessStatusCode)
         {
-            logger.LogWarning("Enphase {Status} op {Url}: {Body}", (int)response.StatusCode, url, Kort(raw));
+            logger.LogWarning("Enphase {Status} op {Url}: {Body}", (int)response.StatusCode, ZonderSleutel(url), Kort(raw));
             throw new ConnectorException(response.StatusCode switch
             {
                 HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden =>

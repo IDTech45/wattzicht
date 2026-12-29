@@ -68,6 +68,10 @@ async function versturen() {
           De link werkt twee uur en kan één keer gebruikt worden. Zie je hem niet, kijk dan ook even
           in je ongewenste post.
         </p>
+        <p>
+          Heb je je met Google of Apple aangemeld? Dan heeft je account geen wachtwoord. Je krijgt dan
+          een mail die uitlegt hoe je wel binnenkomt: kies in de app "Doorgaan met Google" of "Doorgaan met Apple".
+        </p>
       </template>
 
       <p class="klein">

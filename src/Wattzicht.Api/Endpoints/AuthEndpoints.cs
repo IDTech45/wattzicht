@@ -686,7 +686,7 @@ public static class AuthEndpoints
         if (user is null || !klopt)
         {
             return Results.Problem(
-                title: "Onjuist e-mailadres of wachtwoord.",
+                title: "Onjuist e-mailadres of wachtwoord. Heb je je met Google of Apple aangemeld? Gebruik dan die knop.",
                 statusCode: StatusCodes.Status401Unauthorized);
         }
 
