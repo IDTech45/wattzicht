@@ -71,6 +71,11 @@ public sealed class AlfenConnector(IHttpClientFactory httpClientFactory, ILogger
                 + "het is hetzelfde wachtwoord waarmee de monteur met de ACE Service Installer op de paal inlogt.");
         }
 
+        // Een adres binnen het huis kan onze server nooit bereiken: dat leest de app van de bewoner uit.
+        // Een proefaanroep vanaf hier zou altijd mislukken en de koppeling onterecht weigeren.
+        if (ThuisAdres.IsPrive(host))
+            return ConnectResult.Ok([new DiscoveredDevice(host, "Alfen laadpaal", DeviceType.Charger)]);
+
         try
         {
             using var doc = await LeesEigenschappenAsync(host, gebruiker, wachtwoord,

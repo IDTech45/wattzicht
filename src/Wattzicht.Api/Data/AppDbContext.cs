@@ -40,12 +40,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, TenantC
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<PromoEvent> PromoEvents => Set<PromoEvent>();
     public DbSet<SupplierTariff> SupplierTariffs => Set<SupplierTariff>();
+    public DbSet<HouseholdInvite> HouseholdInvites => Set<HouseholdInvite>();
 
     /// <summary>Sleutelring van de Data Protection API (versleuteld met WZ_PROTECTION_KEY).</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<HouseholdInvite>(e =>
+        {
+            e.ToTable("household_invites");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.CodeHash).HasMaxLength(64).IsRequired();
+            e.HasIndex(x => x.CodeHash).IsUnique();
+            e.HasOne(x => x.Household)
+                .WithMany()
+                .HasForeignKey(x => x.HouseholdId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<SupplierTariff>(e =>
         {
             e.ToTable("supplier_tariffs");

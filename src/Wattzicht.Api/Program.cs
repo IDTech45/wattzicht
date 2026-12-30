@@ -473,6 +473,7 @@ app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
 
 app.MapAuthEndpoints();
 app.MapHouseholdEndpoints();
+app.MapHuishoudLedenEndpoints();
 app.MapInstallerEndpoints();
 app.MapAdminEndpoints();
 app.MapLeadEndpoints();

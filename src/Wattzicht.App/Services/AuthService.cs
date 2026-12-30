@@ -38,6 +38,21 @@ public sealed class AuthService
     /// </summary>
     public void ZetHuishouden(HouseholdDto woning) => Household = woning;
 
+    /// <summary>
+    /// Na deelnemen aan, of verlaten van, een huishouden: de server geeft een nieuw token voor de
+    /// nieuwe woning. Het oude token wijst nog naar de woning die je net kwijt bent.
+    ///
+    /// Het toestel wordt opnieuw voor meldingen aangemeld (<see cref="LoggedIn"/>), want meldingen
+    /// horen bij een woning en niet bij een telefoon.
+    /// </summary>
+    public async Task HuishoudenGewisseldAsync(AuthResponse response)
+    {
+        await _tokens.SetAsync(response.Token, response.ExpiresAt);
+        Household = response.Household;
+        Rol = response.Role;
+        LoggedIn?.Invoke(this, EventArgs.Empty);
+    }
+
     public event EventHandler? LoggedOut;
 
     public AuthService(ApiClient api, TokenStore tokens, PushService push)

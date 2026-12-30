@@ -54,6 +54,10 @@ public sealed class PeblarConnector(IHttpClientFactory httpClientFactory, ILogge
                 + "van de paal, onder de ontwikkelaarsinstellingen; daar zet je de lokale API ook aan.");
         }
 
+        // Een adres binnen het huis kan onze server nooit bereiken: dat leest de app van de bewoner uit.
+        if (ThuisAdres.IsPrive(host))
+            return ConnectResult.Ok([new DiscoveredDevice(host, "Peblar laadpaal", DeviceType.Charger)]);
+
         try
         {
             using var systeem = await HaalAsync(host, token, "system", ct);

@@ -279,6 +279,30 @@ public sealed class User
     /// claim telt als generatie 0, dus niemand wordt uitgelogd tot er echt iets gebeurt.
     /// </summary>
     public int TokenGeneration { get; set; }
+
+    /// <summary>
+    /// Sinds wanneer deze gebruiker bij zijn huishouden hoort; null betekent sinds het aanmaken van het
+    /// account. Bepaalt wie de eigenaar is: de eerste die er in zat. Aanmaakdatum van het account
+    /// volstaat niet, want iemand met een ouder account kan later bij een huishouden komen.
+    /// </summary>
+    public DateTimeOffset? HouseholdSince { get; set; }
+}
+
+/// <summary>
+/// Een uitnodigingscode van de eigenaar van een huishouden voor een huisgenoot. Alleen de SHA-256 van de
+/// code staat hier; de code zelf staat in het scherm van de eigenaar en nergens anders.
+/// </summary>
+public sealed class HouseholdInvite
+{
+    public Guid Id { get; set; }
+    public Guid HouseholdId { get; set; }
+    public Household Household { get; set; } = null!;
+    public string CodeHash { get; set; } = string.Empty;
+    public Guid CreatedByUserId { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? UsedAt { get; set; }
+    public Guid? UsedByUserId { get; set; }
 }
 
 /// <summary>Gekoppeld apparaat met versleutelde toegangsgegevens.</summary>

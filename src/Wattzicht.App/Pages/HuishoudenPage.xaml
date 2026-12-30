@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:t="clr-namespace:Wattzicht.App.Services"
+             xmlns:vm="clr-namespace:Wattzicht.App.ViewModels"
+             x:Class="Wattzicht.App.Pages.HuishoudenPage"
+             x:DataType="vm:HuishoudenViewModel"
+             Title="{t:Ts huishouden.menu}">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,8,16,32" Spacing="14">
+
+            <Label Text="{Binding Titel}" Style="{StaticResource PageTitle}" />
+            <Label Text="{Binding Uitleg}" Style="{StaticResource SubtitleLabel}" />
+
+            <Border Style="{StaticResource DangerCard}" IsVisible="{Binding HasError}">
+                <Label Text="{Binding ErrorMessage}" />
+            </Border>
+
+            <Border Style="{StaticResource Card}" IsVisible="{Binding HeeftBericht}">
+                <Label Text="{Binding Bericht}" />
+            </Border>
+
+            <!-- ===== Wie er meekijkt ===== -->
+            <Label Text="{Binding LedenKop}" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Leden}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LidRij">
+                            <VerticalStackLayout Spacing="8">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48">
+                                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                        <Label Text="{Binding Email}" Style="{StaticResource CardTitle}" LineBreakMode="TailTruncation" />
+                                        <Label Text="{Binding Badges}" Style="{StaticResource SubtitleLabel}" IsVisible="{Binding HeeftBadges}" />
+                                    </VerticalStackLayout>
+                                    <Button Grid.Column="1"
+                                            Text="{Binding Source={RelativeSource AncestorType={x:Type vm:HuishoudenViewModel}}, Path=VerwijderenLabel}"
+                                            Style="{StaticResource SecondaryButton}"
+                                            IsVisible="{Binding ToonVerwijderKnop}"
+                                            VerticalOptions="Center"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HuishoudenViewModel}}, Path=VerwijderVragenCommand}"
+                                            CommandParameter="{Binding .}" />
+                                </Grid>
+                                <!-- De bevestiging staat in de regel zelf, onder de naam om wie het gaat. -->
+                                <VerticalStackLayout Spacing="8" IsVisible="{Binding Bevestigen}">
+                                    <Label Text="{Binding ZekerTekst}" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                        <Button Text="{Binding Source={RelativeSource AncestorType={x:Type vm:HuishoudenViewModel}}, Path=VerwijderJaLabel}"
+                                                Style="{StaticResource DangerButton}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HuishoudenViewModel}}, Path=VerwijderCommand}"
+                                                CommandParameter="{Binding .}" />
+                                        <Button Grid.Column="1"
+                                                Text="{Binding Source={RelativeSource AncestorType={x:Type vm:HuishoudenViewModel}}, Path=NeeLabel}"
+                                                Style="{StaticResource SecondaryButton}"
+                                                Command="{Binding Source={RelativeSource AncestorType={x:Type vm:HuishoudenViewModel}}, Path=VerwijderAnnulerenCommand}"
+                                                CommandParameter="{Binding .}" />
+                                    </Grid>
+                                </VerticalStackLayout>
+                                <BoxView Style="{StaticResource DividerLine}" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ===== Uitnodigen (alleen de eigenaar) ===== -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding KanUitnodigen}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{Binding UitnodigenLabel}" Style="{StaticResource CardTitle}" />
+                    <Label Text="{Binding UitnodigenUitleg}" Style="{StaticResource SubtitleLabel}" />
+
+                    <VerticalStackLayout Spacing="6" IsVisible="{Binding HeeftCode}">
+                        <Label Text="{Binding CodeLabel}" Style="{StaticResource FieldLabel}" />
+                        <Label Text="{Binding Code}" FontSize="34" FontFamily="Mono"
+                               HorizontalTextAlignment="Center" SemanticProperties.Description="{Binding Code}" />
+                        <Label Text="{Binding GeldigTotTekst}" Style="{StaticResource SubtitleLabel}"
+                               HorizontalTextAlignment="Center" />
+                        <Button Text="{Binding CodeDelenLabel}" Style="{StaticResource PrimaryButton}"
+                                Command="{Binding CodeDelenCommand}" />
+                    </VerticalStackLayout>
+
+                    <Button Text="{Binding UitnodigenLabel}" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding UitnodigenCommand}" IsEnabled="{Binding IsNotBusy}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ===== Deelnemen met een code ===== -->
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{Binding DeelnemenKop}" Style="{StaticResource CardTitle}" />
+                    <Label Text="{Binding DeelnemenUitleg}" Style="{StaticResource SubtitleLabel}" />
+                    <Border Style="{StaticResource InputBorder}">
+                        <Entry Text="{Binding CodeInvoer}" Placeholder="{Binding CodePlaats}"
+                               Keyboard="Plain" MaxLength="12" ClearButtonVisibility="WhileEditing"
+                               ReturnCommand="{Binding DeelnemenCommand}" />
+                    </Border>
+                    <Button Text="{Binding DeelnemenKnop}" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding DeelnemenCommand}" IsEnabled="{Binding IsNotBusy}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- ===== Verlaten (niet de eigenaar) ===== -->
+            <Border Style="{StaticResource Card}" IsVisible="{Binding KanVerlaten}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="{Binding VerlatenLabel}" Style="{StaticResource CardTitle}" />
+                    <Label Text="{Binding VerlatenUitleg}" Style="{StaticResource SubtitleLabel}" />
+                    <Button Text="{Binding VerlatenLabel}" Style="{StaticResource SecondaryButton}"
+                            Command="{Binding VerlatenVragenCommand}" IsVisible="{Binding VerlatenKnopZichtbaar}" />
+                    <VerticalStackLayout Spacing="8" IsVisible="{Binding VerlatenBevestigen}">
+                        <Label Text="{Binding VerlatenZekerTekst}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Text="{Binding VerlatenJaLabel}" Style="{StaticResource DangerButton}"
+                                    Command="{Binding VerlatenCommand}" IsEnabled="{Binding IsNotBusy}" />
+                            <Button Grid.Column="1" Text="{Binding NeeLabel}" Style="{StaticResource SecondaryButton}"
+                                    Command="{Binding VerlatenAnnulerenCommand}" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

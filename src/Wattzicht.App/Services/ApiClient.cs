@@ -300,6 +300,27 @@ public sealed class ApiClient
         return true;
     }
 
+    // ---------- Huishoudleden ----------
+
+    public Task<HuishoudenLedenDto> HuishoudenLedenAsync(CancellationToken ct = default) =>
+        GetAsync<HuishoudenLedenDto>("/household/members", ct);
+
+    /// <summary>Een nieuwe uitnodigingscode; de vorige werkt daarna niet meer.</summary>
+    public Task<UitnodigingDto> UitnodigingMakenAsync(CancellationToken ct = default) =>
+        PostAsync<object, UitnodigingDto>("/household/invites", null, authenticated: true, ct);
+
+    /// <summary>Deelnemen aan het huishouden van iemand anders. Het antwoord bevat een nieuw token.</summary>
+    public Task<AuthResponse> UitnodigingAccepterenAsync(string code, CancellationToken ct = default) =>
+        PostAsync<UitnodigingAccepterenRequest, AuthResponse>(
+            "/household/invites/accept", new UitnodigingAccepterenRequest(code), authenticated: true, ct);
+
+    public Task LidVerwijderenAsync(Guid userId, CancellationToken ct = default) =>
+        DeleteAsync($"/household/members/{userId}", ct);
+
+    /// <summary>Het huishouden verlaten en een eigen lege woning krijgen. Het antwoord bevat een nieuw token.</summary>
+    public Task<AuthResponse> HuishoudenVerlatenAsync(CancellationToken ct = default) =>
+        PostAsync<object, AuthResponse>("/household/leave", null, authenticated: true, ct);
+
     /// <summary>Verwijdert het eigen huishouden met alles wat eraan hangt. Onomkeerbaar.</summary>
     public async Task VerwijderHuishoudenAsync(CancellationToken ct = default)
     {

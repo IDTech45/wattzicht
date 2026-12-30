@@ -35,6 +35,7 @@ public static class HuishoudenVerwijderen
         db.Subscriptions.RemoveRange(db.Subscriptions.IgnoreQueryFilters().Where(x => x.HouseholdId == homeId));
         db.PromoEvents.RemoveRange(db.PromoEvents.IgnoreQueryFilters().Where(x => x.HouseholdId == homeId));
         db.InstallerAccessLogs.RemoveRange(db.InstallerAccessLogs.IgnoreQueryFilters().Where(x => x.HouseholdId == homeId));
+        db.HouseholdInvites.RemoveRange(db.HouseholdInvites.Where(x => x.HouseholdId == homeId));
         db.Users.RemoveRange(db.Users.IgnoreQueryFilters().Where(x => x.HouseholdId == homeId));
 
         var woning = await db.Households.IgnoreQueryFilters().FirstOrDefaultAsync(h => h.Id == homeId, ct);

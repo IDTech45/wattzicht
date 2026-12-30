@@ -1439,7 +1439,10 @@ public static class HouseholdEndpoints
         // Bij deze merken belt onze server het adres dat de bewoner intypt. Alleen openbare adressen: een
         // naam als "wattzicht-postgres" of een adres als 172.17.0.1 is anders een gaatje naar ons eigen
         // netwerk. Zie ServerAdres.
+        // Een adres binnen het huis (192.168.x.x) belt de server niet: dat leest de app uit, en ConnectAsync
+        // neemt zo'n adres aan zonder proefaanroep. Elk ander adres gaat nog steeds door deze controle.
         if (request.Brand is DeviceBrand.Alfen or DeviceBrand.Peblar or DeviceBrand.Sessy
+            && !connector.IsLokaalVoor(credentials)
             && credentials.TryGetValue("host", out var ingetypt)
             && !ServerAdres.Controleer(ingetypt, out var adresReden))
         {
@@ -1587,7 +1590,7 @@ public static class HouseholdEndpoints
     /// lead van de website hangt niet aan een woning maar aan een installateur die zich aanmeldde;
     /// die staat hier dus bewust niet tussen.
     /// </summary>
-    private static async Task<IResult> VerwijderAsync(
+    internal static async Task<IResult> VerwijderAsync(
         HttpContext http,
         AppDbContext db,
         ILoggerFactory logs,
@@ -1603,6 +1606,31 @@ public static class HouseholdEndpoints
         if (woning is null)
         {
             // Al weg. Dat is precies wat de aanvrager wilde, dus geen fout.
+            return Results.NoContent();
+        }
+
+        // Zitten er meer mensen in de woning, dan is "verwijder mijn account" niet "verwijder ons allemaal".
+        // Een lid gaat alleen zelf weg. De eigenaar moet eerst de anderen weghalen: wie zijn woning verwijdert
+        // haalt anders met een tik accounts weg die niet de zijne zijn.
+        var bewoners = await HuishoudLeden.LedenAsync(db, id, ct);
+        if (bewoners.Count > 1)
+        {
+            var ikZelf = http.User.GetUserId();
+            if (HuishoudLeden.Eigenaar(bewoners)?.Id == ikZelf)
+            {
+                return Results.Problem(
+                    title: "Er zitten nog andere mensen in je huishouden. Haal ze eerst weg, dan kun je je woning verwijderen.",
+                    statusCode: StatusCodes.Status409Conflict);
+            }
+
+            var mij = bewoners.FirstOrDefault(u => u.Id == ikZelf);
+            if (mij is not null)
+            {
+                db.Users.Remove(mij);
+                await db.SaveChangesAsync(ct);
+            }
+
+            logs.CreateLogger("Verwijderen").LogInformation("Een lid van huishouden {Home} heeft zijn account verwijderd.", id);
             return Results.NoContent();
         }
 

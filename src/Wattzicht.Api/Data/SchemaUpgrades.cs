@@ -229,6 +229,22 @@ public static class SchemaUpgrades
         // 2026-12: sessies van een gebruiker kunnen intrekken (wachtwoord gewijzigd, account opgeëist).
         """ALTER TABLE users ADD COLUMN IF NOT EXISTS "TokenGeneration" integer NOT NULL DEFAULT 0""",
 
+        // 2026-12: meerdere mensen in één woning. Wie eerst in de woning zat is de eigenaar.
+        """ALTER TABLE users ADD COLUMN IF NOT EXISTS "HouseholdSince" timestamp with time zone NULL""",
+        """
+        CREATE TABLE IF NOT EXISTS household_invites (
+            "Id" uuid NOT NULL PRIMARY KEY,
+            "HouseholdId" uuid NOT NULL REFERENCES households ("Id") ON DELETE CASCADE,
+            "CodeHash" character varying(64) NOT NULL,
+            "CreatedByUserId" uuid NOT NULL,
+            "CreatedAt" timestamp with time zone NOT NULL,
+            "ExpiresAt" timestamp with time zone NOT NULL,
+            "UsedAt" timestamp with time zone NULL,
+            "UsedByUserId" uuid NULL
+        )
+        """,
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_household_invites_CodeHash" ON household_invites ("CodeHash")""",
+
         // 2026-12: wachtwoord vergeten. Eigen sleutel, los van de bevestigingssleutel, want die
         // twee mogen elkaar niet overschrijven.
         """ALTER TABLE users ADD COLUMN IF NOT EXISTS "ResetTokenHash" character varying(64) NULL""",

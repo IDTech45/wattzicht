@@ -12,7 +12,7 @@ namespace Wattzicht.Api.Tests.Connectors;
 /// <summary>Sessy lokale API: koppelen, uitlezen en foutpaden, tegen een nep-Sessy.</summary>
 public sealed class SessyScenarioTests
 {
-    private static readonly Dictionary<string, string> Creds = new() { ["host"] = "192.168.1.50", ["username"] = "ABCD1234", ["password"] = "geheim" };
+    private static readonly Dictionary<string, string> Creds = new() { ["host"] = "sessy.ergens.nl", ["username"] = "ABCD1234", ["password"] = "geheim" };
 
     private const string Status = """
         {"status":"ok","sessy":{"state_of_charge":0.8,"power":-900,"system_state":"SYSTEM_STATE_RUNNING_SAFE"},
@@ -42,7 +42,7 @@ public sealed class SessyScenarioTests
         Assert.Equal("ABCD1234", dev.ExternalId); // geen serienummer in het antwoord: gebruikersnaam
 
         var req = Assert.Single(vendor.Requests);
-        Assert.Equal("http://192.168.1.50/api/v1/power/status", req.Uri.ToString());
+        Assert.Equal("http://sessy.ergens.nl/api/v1/power/status", req.Uri.ToString());
         Assert.Equal("Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("ABCD1234:geheim")), req.Headers["Authorization"]);
     }
 
@@ -51,9 +51,9 @@ public sealed class SessyScenarioTests
     {
         var (c, vendor) = Create(v => v.Json("/api/v1/power/status", Status));
 
-        await Connect(c, new() { ["host"] = "http://sessy.local/", ["username"] = "u", ["password"] = "p" });
+        await Connect(c, new() { ["host"] = "http://sessy.ergens.nl/", ["username"] = "u", ["password"] = "p" });
 
-        Assert.Equal("http://sessy.local/api/v1/power/status", Assert.Single(vendor.Requests).Uri.ToString());
+        Assert.Equal("http://sessy.ergens.nl/api/v1/power/status", Assert.Single(vendor.Requests).Uri.ToString());
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class SessyScenarioTests
     {
         var (c, vendor) = Create(_ => { });
 
-        var result = await Connect(c, new() { ["host"] = "192.168.1.50" });
+        var result = await Connect(c, new() { ["host"] = "sessy.ergens.nl" });
 
         Assert.False(result.Success);
         Assert.Contains("IP-adres", result.Error);

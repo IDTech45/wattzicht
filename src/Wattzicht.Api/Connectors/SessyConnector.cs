@@ -43,6 +43,10 @@ public sealed class SessyConnector(IHttpClientFactory httpClientFactory, ILogger
             return ConnectResult.Fail("Vul het IP-adres, de gebruikersnaam en het wachtwoord van je Sessy in (staan op de dongle).");
         }
 
+        // Een adres binnen het huis kan onze server nooit bereiken: dat leest de app van de bewoner uit.
+        if (ThuisAdres.IsPrive(host))
+            return ConnectResult.Ok([new DiscoveredDevice(username, "Sessy thuisbatterij", DeviceType.Battery)]);
+
         try
         {
             using var doc = await FetchStatusAsync(host, username, password, ct);

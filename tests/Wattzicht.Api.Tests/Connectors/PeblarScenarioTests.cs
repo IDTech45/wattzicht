@@ -22,7 +22,7 @@ namespace Wattzicht.Api.Tests.Connectors;
 public sealed class PeblarScenarioTests
 {
     private static readonly Dictionary<string, string> Creds =
-        new() { ["host"] = "192.168.1.42", ["token"] = "geheim-token" };
+        new() { ["host"] = "peblar.ergens.nl", ["token"] = "geheim-token" };
 
     private const string Systeem = """
         {"ProductSerialNumber":"PBLR-0069938","ProductPartNumber":"1P-22-B","ProductModelName":"Business","FirmwareVersion":"1.8.2"}
@@ -62,7 +62,7 @@ public sealed class PeblarScenarioTests
         await Koppel(Maak(vendor));
 
         var verzoek = vendor.Requests[0];
-        Assert.Equal("http://192.168.1.42/api/v1/system", verzoek.Uri.ToString());
+        Assert.Equal("http://peblar.ergens.nl/api/v1/system", verzoek.Uri.ToString());
         Assert.Equal("geheim-token", verzoek.Headers["Authorization"]);
     }
 
@@ -71,7 +71,7 @@ public sealed class PeblarScenarioTests
     {
         var vendor = new FakeVendor();
 
-        var result = await Koppel(Maak(vendor), new Dictionary<string, string> { ["host"] = "192.168.1.42" });
+        var result = await Koppel(Maak(vendor), new Dictionary<string, string> { ["host"] = "peblar.ergens.nl" });
 
         Assert.False(result.Success);
         Assert.Contains("token", result.Error, StringComparison.OrdinalIgnoreCase);
@@ -175,7 +175,7 @@ public sealed class PeblarScenarioTests
     {
         var connector = Maak(new FakeVendor());
 
-        Assert.True(connector.IsLokaalVoor(Creds));
+        Assert.True(connector.IsLokaalVoor(new Dictionary<string, string> { ["host"] = "192.168.1.42" }));
         Assert.True(connector.KanDoorDeAppGelezenWorden);
         Assert.False(connector.IsLokaalVoor(new Dictionary<string, string> { ["host"] = "peblar.ergens.nl" }));
     }

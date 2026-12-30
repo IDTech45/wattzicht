@@ -557,12 +557,18 @@ public partial class SettingsViewModel : BaseViewModel
     [RelayCommand]
     private Task MaandOpgaveAsync() => Shell.Current.GoToAsync(nameof(Pages.MaandOpgavePage));
 
+    /// <summary>Opent het scherm met de mensen in dit huishouden.</summary>
+    [RelayCommand]
+    private Task HuishoudenOpenenAsync() =>
+        Shell.Current.GoToAsync(nameof(Pages.HuishoudenPage));
+
     /// <summary>
     /// Opent het scherm waar iemand kwijt kan wat er beter kan, met "instellingen" als herkomst.
     /// </summary>
     [RelayCommand]
     private Task FeedbackOpenenAsync() =>
         Shell.Current.GoToAsync($"{nameof(Pages.FeedbackPage)}?scherm=instellingen");
+
     [RelayCommand]
     private async Task AccountVerwijderenAsync()
     {
