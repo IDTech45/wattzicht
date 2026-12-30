@@ -1319,3 +1319,22 @@ public sealed record FeedbackDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset? BehandeldAt,
     DateTimeOffset? TeruggekoppeldAt);
+
+// ---------------------------------------------------------------------------
+// Huishoudleden: meerdere mensen in één woning
+// ---------------------------------------------------------------------------
+
+/// <summary>Eén persoon in het huishouden.</summary>
+/// <param name="IsEigenaar">De eerste gebruiker van de woning. Alleen de eigenaar nodigt uit en verwijdert leden.</param>
+/// <param name="IsJij">Dit ben je zelf.</param>
+public sealed record HuisgenootDto(Guid UserId, string Email, bool IsEigenaar, bool IsJij, DateTimeOffset LidSinds);
+
+/// <summary>Wie er in de woning zitten, en wat jij daarin mag.</summary>
+public sealed record HuishoudenLedenDto(IReadOnlyList<HuisgenootDto> Leden, bool JijBentEigenaar);
+
+/// <summary>Een uitnodigingscode om te delen met een huisgenoot. De code staat alleen in dit antwoord.</summary>
+/// <param name="Code">Acht tekens, bijvoorbeeld K7M2-9QXH. Hoofdletters en het streepje maken niet uit bij het invullen.</param>
+public sealed record UitnodigingDto(string Code, DateTimeOffset GeldigTot);
+
+/// <summary>Deelnemen aan het huishouden van iemand anders met zijn code.</summary>
+public sealed record UitnodigingAccepterenRequest(string? Code);
