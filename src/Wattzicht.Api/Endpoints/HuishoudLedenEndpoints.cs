@@ -96,7 +96,8 @@ public static class HuishoudLedenEndpoints
 
     internal static async Task<IResult> AccepterenAsync(
         UitnodigingAccepterenRequest request,
-        HttpContext http, AppDbContext db, TimeProvider clock, TokenService tokens, CancellationToken ct)
+        HttpContext http, AppDbContext db, TimeProvider clock, TokenService tokens, SessieIntrekking intrekking,
+        CancellationToken ct)
     {
         var nu = clock.GetUtcNow();
         var code = HuishoudLeden.Normaliseer(request.Code);
@@ -166,6 +167,9 @@ public static class HuishoudLedenEndpoints
         }
 
         await db.SaveChangesAsync(ct);
+        // De generatie staat dertig seconden in het geheugen. Zonder dit weigert de server het nieuwe token en
+        // blijft het oude nog een halve minuut werken.
+        intrekking.Vergeten(gebruiker.Id);
         if (oud is { } leeg) await HuishoudenVerwijderen.UitvoerenAsync(db, leeg, ct);
 
         var (token, verloopt) = tokens.CreateToken(gebruiker);
@@ -174,7 +178,8 @@ public static class HuishoudLedenEndpoints
     }
 
     internal static async Task<IResult> LidVerwijderenAsync(
-        Guid userId, HttpContext http, AppDbContext db, TimeProvider clock, CancellationToken ct)
+        Guid userId, HttpContext http, AppDbContext db, TimeProvider clock, SessieIntrekking intrekking,
+        CancellationToken ct)
     {
         if (http.User.GetHouseholdId() is not { } woning) return Results.Forbid();
         var ik = http.User.GetUserId();
@@ -195,11 +200,13 @@ public static class HuishoudLedenEndpoints
         if (doel is null) return Results.NotFound();
 
         await NaarEigenWoningAsync(db, doel, clock.GetUtcNow(), ct);
+        intrekking.Vergeten(doel.Id);
         return Results.NoContent();
     }
 
     internal static async Task<IResult> VerlatenAsync(
-        HttpContext http, AppDbContext db, TimeProvider clock, TokenService tokens, CancellationToken ct)
+        HttpContext http, AppDbContext db, TimeProvider clock, TokenService tokens, SessieIntrekking intrekking,
+        CancellationToken ct)
     {
         if (http.User.GetHouseholdId() is not { } woning) return Results.Forbid();
         var ik = http.User.GetUserId();
@@ -220,6 +227,7 @@ public static class HuishoudLedenEndpoints
         }
 
         var nieuw = await NaarEigenWoningAsync(db, ikZelf, clock.GetUtcNow(), ct);
+        intrekking.Vergeten(ikZelf.Id);
         var installer = await db.Installers.IgnoreQueryFilters().FirstAsync(i => i.Id == nieuw.InstallerId, ct);
         var (token, verloopt) = tokens.CreateToken(ikZelf);
         return Results.Ok(new AuthResponse(token, verloopt, HouseholdQueries.ToDto(nieuw),

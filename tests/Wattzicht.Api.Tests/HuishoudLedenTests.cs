@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Wattzicht.Api.Data;
@@ -34,6 +36,16 @@ public sealed class HuishoudLedenTests
         db.Installers.Add(new Installer { Id = Installateur, Name = "Triple", Slug = "triple", ApprovedAt = Nu, CreatedAt = Nu });
         db.SaveChanges();
     }
+
+    private SessieIntrekking Intrekking()
+    {
+        var diensten = new ServiceCollection()
+            .AddScoped(_ => Db())
+            .BuildServiceProvider();
+        return new SessieIntrekking(diensten.GetRequiredService<IServiceScopeFactory>(), _cache);
+    }
+
+    private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
 
     private AppDbContext Db() =>
         new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(_dbNaam).Options, TenantContext.System);
@@ -84,7 +96,7 @@ public sealed class HuishoudLedenTests
     private async Task<IResult> Accepteer(User wie, string? code)
     {
         await using var db = Db();
-        return await HuishoudLedenEndpoints.AccepterenAsync(new UitnodigingAccepterenRequest(code), Als(wie), db, _klok, _tokens, default);
+        return await HuishoudLedenEndpoints.AccepterenAsync(new UitnodigingAccepterenRequest(code), Als(wie), db, _klok, _tokens, Intrekking(), default);
     }
 
     [Fact]
@@ -135,6 +147,24 @@ public sealed class HuishoudLedenTests
         Assert.Equal(eigenaar.HouseholdId, (await na.Users.FirstAsync(u => u.Id == partner.Id)).HouseholdId);
         Assert.False(await na.Households.AnyAsync(h => h.Id == haarOudeWoning));
         Assert.Equal(1, (await na.Users.FirstAsync(u => u.Id == partner.Id)).TokenGeneration);
+    }
+
+    [Fact]
+    public async Task Na_deelnemen_is_het_oude_token_meteen_ongeldig_en_het_nieuwe_meteen_geldig()
+    {
+        // De generatie staat dertig seconden in het geheugen. Op de live server bleef daardoor het oude token
+        // werken en werd het nieuwe geweigerd (30-12-2026), tot de cache verliep.
+        await using var db = Db();
+        var eigenaar = await Gebruiker(db, "ik@example.com");
+        var partner = await Gebruiker(db, "zij@example.com");
+        var dienst = Intrekking();
+        Assert.True(await dienst.IsGeldigAsync(partner.Id, 0));
+
+        await using var a = Db();
+        await HuishoudLedenEndpoints.AccepterenAsync(new UitnodigingAccepterenRequest(await Code(eigenaar)), Als(partner), a, _klok, _tokens, dienst, default);
+
+        Assert.False(await dienst.IsGeldigAsync(partner.Id, 0));
+        Assert.True(await dienst.IsGeldigAsync(partner.Id, 1));
     }
 
     [Fact]
@@ -267,7 +297,7 @@ public sealed class HuishoudLedenTests
         Assert.Equal(200, Status(await Accepteer(partner, await Code(eigenaar))));
 
         await using var weg = Db();
-        var r = await HuishoudLedenEndpoints.LidVerwijderenAsync(partner.Id, Als(eigenaar), weg, _klok, default);
+        var r = await HuishoudLedenEndpoints.LidVerwijderenAsync(partner.Id, Als(eigenaar), weg, _klok, Intrekking(), default);
 
         Assert.Equal(204, Status(r));
         await using var na = Db();
@@ -288,9 +318,9 @@ public sealed class HuishoudLedenTests
         Assert.Equal(200, Status(await Accepteer(partner, await Code(eigenaar))));
 
         await using var a = Db();
-        var lidProbeert = await HuishoudLedenEndpoints.LidVerwijderenAsync(eigenaar.Id, Als(await Vers(partner)), a, _klok, default);
+        var lidProbeert = await HuishoudLedenEndpoints.LidVerwijderenAsync(eigenaar.Id, Als(await Vers(partner)), a, _klok, Intrekking(), default);
         await using var b = Db();
-        var zelf = await HuishoudLedenEndpoints.LidVerwijderenAsync(eigenaar.Id, Als(eigenaar), b, _klok, default);
+        var zelf = await HuishoudLedenEndpoints.LidVerwijderenAsync(eigenaar.Id, Als(eigenaar), b, _klok, Intrekking(), default);
 
         Assert.Equal(403, Status(lidProbeert));
         Assert.Equal(400, Status(zelf));
@@ -305,9 +335,9 @@ public sealed class HuishoudLedenTests
         Assert.Equal(200, Status(await Accepteer(partner, await Code(eigenaar))));
 
         await using var a = Db();
-        var eigenaarProbeert = await HuishoudLedenEndpoints.VerlatenAsync(Als(eigenaar), a, _klok, _tokens, default);
+        var eigenaarProbeert = await HuishoudLedenEndpoints.VerlatenAsync(Als(eigenaar), a, _klok, _tokens, Intrekking(), default);
         await using var b = Db();
-        var lid = await HuishoudLedenEndpoints.VerlatenAsync(Als(await Vers(partner)), b, _klok, _tokens, default);
+        var lid = await HuishoudLedenEndpoints.VerlatenAsync(Als(await Vers(partner)), b, _klok, _tokens, Intrekking(), default);
 
         Assert.Equal(409, Status(eigenaarProbeert));
         Assert.Equal(200, Status(lid));
@@ -321,7 +351,7 @@ public sealed class HuishoudLedenTests
         var alleen = await Gebruiker(db, "ik@example.com");
 
         await using var a = Db();
-        var r = await HuishoudLedenEndpoints.VerlatenAsync(Als(alleen), a, _klok, _tokens, default);
+        var r = await HuishoudLedenEndpoints.VerlatenAsync(Als(alleen), a, _klok, _tokens, Intrekking(), default);
 
         Assert.Equal(409, Status(r));
     }
