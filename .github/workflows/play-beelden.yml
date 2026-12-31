@@ -1,0 +1,29 @@
+name: play-beelden
+
+# De schermafbeeldingen in Google Play vervangen. Laat "vervangen" uit om alleen te zien wat er staat.
+on:
+  workflow_dispatch:
+    inputs:
+      vervangen:
+        description: 'Echt vervangen'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  google:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Beelden bekijken of vervangen
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          VERVANGEN: ${{ inputs.vervangen }}
+        run: |
+          python3 -m pip install --quiet google-auth requests
+          OPTIES=()
+          if [ "$VERVANGEN" = "true" ]; then OPTIES+=(--vervangen); fi
+          python3 scripts/play-beelden.py --app nl.wattzicht.app --telefoon docs/screenshots/play "${OPTIES[@]}"
