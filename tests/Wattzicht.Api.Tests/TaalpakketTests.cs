@@ -134,6 +134,18 @@ public sealed class TaalpakketTests
 
     [Fact]
     [Trait(Bronnen, "ja")]
+    public void Beide_taalextensies_weten_waar_de_sleutel_heen_moet()
+    {
+        // Zonder ContentProperty blijft de sleutel in {t:Ts shell.home} leeg en staat er niets. Zo misten tot
+        // 31-12-2026 alle tabs en schermtitels hun naam, terwijl de build en alle andere tests groen waren.
+        var code = File.ReadAllText(Path.Combine(AppMap(), "Services", "TaalExtension.cs"));
+        var extensies = Regex.Matches(code, @"class \w+Extension : IMarkupExtension").Count;
+        Assert.Equal(2, extensies);
+        Assert.Equal(extensies, Regex.Matches(code, @"(?m)^\[ContentProperty\(nameof\(Key\)\)\]").Count);
+    }
+
+    [Fact]
+    [Trait(Bronnen, "ja")]
     public void Elke_tekst_in_het_pakket_wordt_ook_ergens_gebruikt()
     {
         // Andersom: een sleutel die nergens meer voorkomt is dode tekst die bij elke vertaling weer

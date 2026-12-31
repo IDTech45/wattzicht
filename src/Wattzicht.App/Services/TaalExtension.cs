@@ -69,6 +69,9 @@ public sealed class TaalConverter : IValueConverter
 /// Voor plekken waar geen binding kan, bijvoorbeeld een attribuut dat de XAML-compiler als vaste
 /// waarde wil zien. Zo'n tekst verandert niet mee bij het wisselen van taal.
 /// </summary>
+// ContentProperty is hier geen versiering: zonder weet XAML niet waar "shell.home" in {t:Ts shell.home} heen moet,
+// blijft Key leeg en is de tekst leeg. Tot 31-12-2026 stonden daardoor alle tabs en schermtitels zonder naam.
+[ContentProperty(nameof(Key))]
 [AcceptEmptyServiceProvider]
 public sealed class TsExtension : IMarkupExtension<string>
 {

@@ -212,6 +212,40 @@ public sealed class ApiClient
     public Task<AdviceDto> GetAdviceAsync(CancellationToken ct = default) =>
         GetAsync<AdviceDto>("/advice", ct);
 
+    // ---------- Energieadviseur ----------
+
+    public Task<CoachDto> CoachAsync(CancellationToken ct = default) =>
+        GetAsync<CoachDto>("/insights/coach", ct);
+
+    public Task<MaandrapportDto> MaandrapportAsync(int jaar, int maand, CancellationToken ct = default) =>
+        GetAsync<MaandrapportDto>($"/insights/month?year={jaar}&month={maand}", ct);
+
+    public Task<BatterijSimulatieDto> BatterijSimulatieAsync(double kwh, decimal? prijs, CancellationToken ct = default)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        return GetAsync<BatterijSimulatieDto>(
+            $"/insights/battery?kwh={kwh.ToString(inv)}" + (prijs is { } p ? $"&price={p.ToString(inv)}" : string.Empty), ct);
+    }
+
+    public Task<ContractVergelijkingDto> ContractVergelijkingAsync(CancellationToken ct = default) =>
+        GetAsync<ContractVergelijkingDto>("/insights/contract", ct);
+
+    public Task<WoningVergelijkingDto> WoningVergelijkingAsync(CancellationToken ct = default) =>
+        GetAsync<WoningVergelijkingDto>("/insights/compare", ct);
+
+    /// <summary>De coach voor het startscherm; null als hij even niet antwoordt, want het scherm moet gewoon laden.</summary>
+    public async Task<CoachDto?> ProbeerCoachAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            return await CoachAsync(ct);
+        }
+        catch (ApiException ex) when (!ex.IsUnauthorized)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// De tip van vandaag voor de kaart op het startscherm. Geeft null als er niets te melden valt;
     /// de server stuurt dan 204, en dan blijft de kaart weg in plaats van iets algemeens te zeggen.
@@ -445,6 +479,12 @@ public sealed class ApiClient
     /// <summary>Start of pauzeert het laden van deze paal.</summary>
     public Task LaadopdrachtAsync(Guid apparaatId, bool start, CancellationToken ct = default) =>
         PostAsync<LaadopdrachtRequest, object>($"/devices/{apparaatId}/charge", new LaadopdrachtRequest(start), authenticated: true, ct);
+
+    public Task<SlimLadenDto> SlimLadenAsync(Guid apparaatId, CancellationToken ct = default) =>
+        GetAsync<SlimLadenDto>($"/devices/{apparaatId}/smart-charging", ct);
+
+    public Task<SlimLadenDto> SlimLadenZettenAsync(Guid apparaatId, SlimLadenRequest verzoek, CancellationToken ct = default) =>
+        PutAsync<SlimLadenRequest, SlimLadenDto>($"/devices/{apparaatId}/smart-charging", verzoek, ct);
 
     /// <summary>Laat de server de apparaten van deze woning nu uitlezen.</summary>
     public Task<UitleesResultaatDto> NuUitlezenAsync(CancellationToken ct = default) =>

@@ -152,6 +152,17 @@ public partial class AdviceViewModel : BaseViewModel
     /// schermen.
     /// </summary>
     [ObservableProperty] private string _totalText = "–";
+
+    /// <summary>Het bedrag bovenaan staat er alleen als er iets te verdienen valt; "+€ 0,00" zegt niemand iets.</summary>
+    [ObservableProperty] private bool _heeftExtra;
+
+    [ObservableProperty] private bool _heeftCoach;
+    [ObservableProperty] private string _coachKop = string.Empty;
+    [ObservableProperty] private string _coachTekst = string.Empty;
+    [ObservableProperty] private string _coachMaand = string.Empty;
+
+    [RelayCommand]
+    private Task OpenInzichtAsync() => Shell.Current.GoToAsync(nameof(Pages.InzichtPage));
     [ObservableProperty] private string _subtitle = string.Empty;
     [ObservableProperty] private string _cheapestText = string.Empty;
     [ObservableProperty] private string _expensiveText = string.Empty;
@@ -197,12 +208,21 @@ public partial class AdviceViewModel : BaseViewModel
         {
             var advice = await _api.GetAdviceAsync();
             Apply(advice);
+            if (await _api.ProbeerCoachAsync() is { } coach)
+            {
+                CoachKop = coach.Kop;
+                CoachTekst = string.Join(" ", new[] { coach.Tekst, coach.Actie }.Where(z => !string.IsNullOrEmpty(z)));
+                CoachMaand = InzichtViewModel.MaandZin(coach);
+                HeeftCoach = true;
+            }
+
             HasLoaded = true;
 
             // De eerste paal die aangestuurd kan worden. Eén is genoeg: wie er twee heeft, stuurt ze
             // allebei met dezelfde knop zodra dat nodig blijkt.
             var apparaten = await _api.GetDevicesAsync();
             Paal = apparaten.FirstOrDefault(d => d.Type == DeviceType.Charger && d.KanSturen);
+            await LaadSlimAsync();
         }, _auth);
         IsRefreshing = false;
     }
@@ -224,7 +244,85 @@ public partial class AdviceViewModel : BaseViewModel
 
         if (!akkoord) return;
 
-        await RunSafeAsync(async () => Paal = await _api.SturenToestaanAsync(paal.Id, true), _auth);
+        await RunSafeAsync(async () =>
+        {
+            Paal = await _api.SturenToestaanAsync(paal.Id, true);
+            await LaadSlimAsync();
+        }, _auth);
+    }
+
+    // ---- Slim laden ----
+    [ObservableProperty] private bool _slimAan;
+    [ObservableProperty] private string _slimKwh = "20";
+    [ObservableProperty] private TimeSpan _slimKlaarOm = new(7, 0, 0);
+    [ObservableProperty] private bool _slimGewijzigd;
+    [ObservableProperty] private string _slimStatus = string.Empty;
+
+    /// <summary>Tijdens het invullen vanaf de server mag een veld niet als wijziging van de bewoner tellen.</summary>
+    private bool _slimVullen;
+
+    partial void OnSlimAanChanged(bool value)
+    {
+        if (!_slimVullen) _ = SlimOpslaanAsync();
+    }
+
+    partial void OnSlimKwhChanged(string value) => SlimGewijzigd |= !_slimVullen;
+
+    partial void OnSlimKlaarOmChanged(TimeSpan value) => SlimGewijzigd |= !_slimVullen;
+
+    private async Task LaadSlimAsync()
+    {
+        if (Paal is not { KanSturen: true, SturenToegestaan: true } paal) return;
+        Toon(await _api.SlimLadenAsync(paal.Id));
+    }
+
+    private void Toon(SlimLadenDto s)
+    {
+        _slimVullen = true;
+        SlimAan = s.Aan;
+        SlimKwh = s.Kwh.ToString("0.#", Nl);
+        SlimKlaarOm = TimeSpan.FromMinutes(s.KlaarOmMinuut);
+        SlimGewijzigd = false;
+        _slimVullen = false;
+
+        SlimStatus = s switch
+        {
+            { Melding: { Length: > 0 } m } => m,
+            { Aan: false } => string.Empty,
+            { OverslaanTot: not null } => Taal.T("slimladen.zelf-gekozen"),
+            { Wacht: true } => Taal.T("slimladen.wacht"),
+            _ => string.Format(Taal.T("slimladen.aan"), SlimKwh, SlimKlaarOm.ToString(@"hh\:mm")),
+        };
+    }
+
+    [RelayCommand]
+    private async Task SlimOpslaanAsync()
+    {
+        if (Paal is not { } paal) return;
+
+        if (!double.TryParse(SlimKwh.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var kwh) || kwh is < 1 or > 150)
+        {
+            SlimStatus = Taal.T("advies.vul-kilowattuur-in");
+            return;
+        }
+
+        try
+        {
+            Toon(await _api.SlimLadenZettenAsync(paal.Id, new SlimLadenRequest(SlimAan, kwh, (int)SlimKlaarOm.TotalMinutes)));
+        }
+        catch (ApiException ex)
+        {
+            // Niet gelukt: de schakelaar hoort dan terug te staan zoals het echt is.
+            _slimVullen = true;
+            SlimAan = false;
+            _slimVullen = false;
+            SlimStatus = (int?)ex.StatusCode == 402 ? Taal.T("inzicht.hoort-bij-plus") : ex.Message;
+            if (ex.IsUnauthorized) await _auth.LogoutAsync();
+        }
+        catch (Exception)
+        {
+            SlimStatus = Taal.T("algemeen.er-ging-iets-mis");
+        }
     }
 
     [RelayCommand]
@@ -271,6 +369,7 @@ public partial class AdviceViewModel : BaseViewModel
     private void Apply(AdviceDto advice)
     {
         TotalText = "+€ " + advice.TotalSavingEur.ToString("0.00", Nl);
+        HeeftExtra = advice.TotalSavingEur > 0;
         Subtitle = Taal.T(advice.TotalSavingEur > 0
             ? "advies.extra-als-je-de-tips-volgt"
             : advice.IsDynamic
@@ -283,7 +382,9 @@ public partial class AdviceViewModel : BaseViewModel
         ExpensiveText = advice.MostExpensive is null ? string.Empty
             : string.Format(Taal.T("advies.duurst"), Span(advice.MostExpensive), Cents(advice.MostExpensive.AverageAllInEur));
 
-        HeeftZon = true;
+        // Na de middag wijst het zonnigste blok naar morgen, en daar gaat de kaart van de coach al over. "Zon vandaag, het
+        // meest tussen elf en twee" om vijf uur 's middags is een zin over twee verschillende dagen.
+        HeeftZon = advice.SunFrom is not { } begin || begin.ToLocalTime().Date == DateTime.Today;
         if (advice.SolarSource is { Length: > 0 } bron && advice.ExpectedSolarKwh > 0)
         {
             var venster = advice.SunFrom is { } van && advice.SunTo is { } tot

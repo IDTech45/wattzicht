@@ -201,7 +201,7 @@ public static class AdviceEndpoints
     /// Alles wat de adviesmotor nodig heeft voor één woning. Gedeeld door /advice en /today, zodat de
     /// kaart op het startscherm niet met andere cijfers kan komen dan de tab erachter.
     /// </summary>
-    private static async Task<(AdviceInput Input, DateOnly Today, IReadOnlyList<HourPrice> Prices)> BouwInvoerAsync(
+    internal static async Task<(AdviceInput Input, DateOnly Today, IReadOnlyList<HourPrice> Prices)> BouwInvoerAsync(
         Guid householdId,
         string taal,
         AppDbContext db,

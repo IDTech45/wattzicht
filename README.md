@@ -53,8 +53,8 @@ Elke koppeling is getest tegen opgenomen antwoorden, nog niet tegen een echt app
 klant. Volgende merken: SolarEdge, Marstek, Easee. Zie
 `docs/MERKEN.md` voor het onderzoek per merk en `docs/ARCHITECTUUR.md` voor het connector-contract.
 
-Wattzicht leest apparaten alleen uit; sturen (batterij laden, laadsessie starten) zit nog niet in
-het connector-contract.
+Wattzicht leest apparaten uit. Laadpalen van Easee en Zaptec kan het ook starten en pauzeren, en met Slim laden
+laat het ze zelf wachten op zon of goedkope stroom; beide zet de bewoner zelf aan. Batterijen sturen kan nog niet.
 
 ## Verdienmodel (kort)
 

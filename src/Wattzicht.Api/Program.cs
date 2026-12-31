@@ -194,6 +194,8 @@ builder.Services.AddHostedService<PrestatieWorker>();
 builder.Services.AddHostedService<MaandberichtWorker>();
 // De andere helft van datzelfde advies: na afloop vertellen wat de laadbeurt heeft gedaan.
 builder.Services.AddHostedService<LaadsessieWorker>();
+// Laadpalen laten wachten op zon of goedkope stroom, alleen bij wie dat zelf aanzet.
+builder.Services.AddHostedService<SlimLadenWorker>();
 
 // Dagelijks: verlopen abonnementen afsluiten en waarschuwen dat een proefperiode bijna om is.
 builder.Services.AddHostedService<SubscriptionWorker>();
@@ -220,6 +222,7 @@ builder.Services.AddHostedService<LaadcashLaaddataWorker>();
 // het is een afspraak voor één handeling en geen gegeven dat een herstart hoort te overleven.
 builder.Services.AddSingleton<EnphaseKoppelsessie>();
 builder.Services.AddScoped<InsightsService>();
+builder.Services.AddScoped<UurVerbruik>();
 builder.Services.AddScoped<AandachtService>();
 
 // CORS voor de Vue-frontend en lokale ontwikkeling
@@ -479,6 +482,7 @@ app.MapAdminEndpoints();
 app.MapLeadEndpoints();
 app.MapFeedbackEndpoints();
 app.MapAdviceEndpoints();
+app.MapInzichtEndpoints();
 app.MapPushEndpoints();
 app.MapPlanEndpoints();
 app.MapSubscriptionEndpoints();

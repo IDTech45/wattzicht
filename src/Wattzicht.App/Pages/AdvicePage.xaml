@@ -15,8 +15,22 @@
 
             <CollectionView.Header>
                 <VerticalStackLayout Padding="16,8,16,8" Spacing="12">
-                    <Label Text="{t:T advies.slim-sturen-vandaag}" Style="{StaticResource SubtitleLabel}" />
-                    <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="{t:T advies.slim-sturen}" Style="{StaticResource PageTitle}" />
+
+                    <!-- De coach eerst: één voorstel met een bedrag. De uurprijzen eronder zijn voor wie het naadje wil weten. -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HeeftCoach}" Stroke="{StaticResource EnergySolar}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding CoachKop}" Style="{StaticResource CardTitle}" FontSize="18" />
+                            <Label Text="{Binding CoachTekst}" Style="{StaticResource SubtitleLabel}" FontSize="14" />
+                            <Label Text="{Binding CoachMaand}" Style="{StaticResource StatCaption}"
+                                   IsVisible="{Binding CoachMaand, Converter={StaticResource IsNotNullOrEmpty}}" />
+                            <Button Text="{t:T inzicht.openen}" Style="{StaticResource SecondaryButton}" Margin="0,6,0,0"
+                                    Command="{Binding OpenInzichtCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <Label Text="{t:T advies.slim-sturen-vandaag}" Style="{StaticResource SubtitleLabel}" IsVisible="{Binding HeeftExtra}" />
+                    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HeeftExtra}">
                         <Label Text="{Binding TotalText}" Style="{StaticResource StatValueLarge}" TextColor="{AppThemeBinding Light={StaticResource Navy900}, Dark={StaticResource Accent500}}" />
                         <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" VerticalOptions="Center" />
                     </Grid>
@@ -48,6 +62,41 @@
                             </Grid>
                             <Label Text="{Binding StuurResultaat}" Style="{StaticResource StatCaption}"
                                    IsVisible="{Binding StuurResultaat, Converter={StaticResource IsNotNullOrEmpty}}" />
+
+                            <BoxView Style="{StaticResource DividerLine}" />
+
+                            <!-- Slim laden: de paal wacht zelf. Een aparte schakelaar, want dit gebeurt ook als je er niet bij bent. -->
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                    <Label Text="{t:T slimladen.titel}" Style="{StaticResource CardTitle}" FontSize="15" />
+                                    <Label Text="{t:T slimladen.uitleg}" Style="{StaticResource StatCaption}" />
+                                </VerticalStackLayout>
+                                <Switch Grid.Column="1" IsToggled="{Binding SlimAan}" OnColor="{StaticResource Accent500}" VerticalOptions="Center"
+                                        SemanticProperties.Description="{t:T slimladen.titel}" />
+                            </Grid>
+                            <VerticalStackLayout Spacing="10" IsVisible="{Binding SlimAan}">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="{t:T advies.hoeveel-erin-moet}" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource InputBorder}">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <Entry Text="{Binding SlimKwh}" Keyboard="Numeric" />
+                                                <Label Grid.Column="1" Text="{t:T advies.kwh}" VerticalOptions="Center" Style="{StaticResource SubtitleLabel}" />
+                                            </Grid>
+                                        </Border>
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                        <Label Text="{t:T advies.klaar-om}" Style="{StaticResource FieldLabel}" />
+                                        <Border Style="{StaticResource InputBorder}">
+                                            <TimePicker Time="{Binding SlimKlaarOm}" VerticalOptions="Center" />
+                                        </Border>
+                                    </VerticalStackLayout>
+                                </Grid>
+                                <Button Text="{t:T algemeen.opslaan}" Style="{StaticResource SecondaryButton}" Command="{Binding SlimOpslaanCommand}"
+                                        IsVisible="{Binding SlimGewijzigd}" />
+                            </VerticalStackLayout>
+                            <Label Text="{Binding SlimStatus}" Style="{StaticResource StatCaption}"
+                                   IsVisible="{Binding SlimStatus, Converter={StaticResource IsNotNullOrEmpty}}" />
                         </VerticalStackLayout>
                     </Border>
 

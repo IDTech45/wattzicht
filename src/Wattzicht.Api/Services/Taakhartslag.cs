@@ -66,6 +66,8 @@ public static class Achtergrondtaken
             "Kijkt elk uur of het maandoverzicht verstuurd moet worden; het gaat één keer per maand uit."),
         new("laadsessie", "Laadsessies", TimeSpan.FromHours(1),
             "Maakt van losse metingen van de laadpaal hele laadbeurten."),
+        new("slimladen", "Slim laden", TimeSpan.FromMinutes(30),
+            "Laat laadpalen wachten op zon of goedkope stroom, bij wie dat heeft aangezet."),
         new("abonnement", "Abonnementen", TimeSpan.FromHours(48),
             "Houdt bij welke woningen betaald zijn en wie er boven de gratis grens zit."),
         new("laadcash-promo", "LaadCash-tip", TimeSpan.FromHours(3),

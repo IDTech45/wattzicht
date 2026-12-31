@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:t="clr-namespace:Wattzicht.App.Services"
+             xmlns:vm="clr-namespace:Wattzicht.App.ViewModels"
+             x:Class="Wattzicht.App.Pages.InzichtPage"
+             x:DataType="vm:InzichtViewModel"
+             Title="{t:Ts inzicht.titel}">
+
+    <Grid>
+        <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
+            <ScrollView>
+                <VerticalStackLayout Padding="16,12,16,32" Spacing="14">
+
+                    <Border Style="{StaticResource DangerCard}" IsVisible="{Binding HasError}">
+                        <Label Text="{Binding ErrorMessage}" />
+                    </Border>
+
+                    <!-- Coach: wat levert het op en wat doe je ervoor -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HeeftCoach}" Stroke="{StaticResource EnergySolar}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{t:T inzicht.coach}" Style="{StaticResource StatCaption}" />
+                            <Label Text="{Binding CoachKop}" Style="{StaticResource SectionTitle}" Margin="0" />
+                            <Label Text="{Binding CoachTekst}" Style="{StaticResource SubtitleLabel}" FontSize="14" />
+                            <Label Text="{Binding CoachActie}" Style="{StaticResource CardTitle}" FontSize="15"
+                                   IsVisible="{Binding CoachActie, Converter={StaticResource IsNotNullOrEmpty}}" />
+
+                            <!-- De komende dagen. Per dag het getal erboven: aan een staaf alleen lees je geen kilowatturen af. -->
+                            <Grid ColumnDefinitions="*" IsVisible="{Binding HeeftDagen}" Margin="0,8,0,0">
+                                <FlexLayout JustifyContent="SpaceBetween" AlignItems="End" HeightRequest="104"
+                                            BindableLayout.ItemsSource="{Binding Dagen}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:CoachDagRij">
+                                            <VerticalStackLayout WidthRequest="56" Spacing="4" VerticalOptions="End">
+                                                <Label Text="{Binding KwhTekst}" Style="{StaticResource StatValue}" FontSize="13"
+                                                       HorizontalTextAlignment="Center" />
+                                                <BoxView HeightRequest="{Binding Hoogte}" WidthRequest="30" CornerRadius="5"
+                                                         Color="{StaticResource EnergySolar}" HorizontalOptions="Center" />
+                                                <Label Text="{Binding DagTekst}" Style="{StaticResource StatCaption}"
+                                                       HorizontalTextAlignment="Center" MaxLines="1" LineBreakMode="NoWrap" />
+                                            </VerticalStackLayout>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </FlexLayout>
+                            </Grid>
+                            <Label Text="{t:T inzicht.dagen-uitleg}" Style="{StaticResource StatCaption}" IsVisible="{Binding HeeftDagen}" />
+
+                            <Label Text="{Binding CoachMaand}" Style="{StaticResource SubtitleLabel}" FontSize="14"
+                                   IsVisible="{Binding CoachMaand, Converter={StaticResource IsNotNullOrEmpty}}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Maandrapport -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <Button Text="‹" Style="{StaticResource LinkButton}" FontSize="24" WidthRequest="48" Padding="0"
+                                        Command="{Binding VorigeMaandKiezenCommand}"
+                                        SemanticProperties.Description="{t:T inzicht.vorige-maand}" />
+                                <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                    <Label Text="{t:T inzicht.maandrapport}" Style="{StaticResource StatCaption}" HorizontalTextAlignment="Center" />
+                                    <Label Text="{Binding MaandNaam}" Style="{StaticResource CardTitle}" HorizontalTextAlignment="Center" />
+                                </VerticalStackLayout>
+                                <Button Grid.Column="2" Text="›" Style="{StaticResource LinkButton}" FontSize="24" WidthRequest="48" Padding="0"
+                                        Command="{Binding VolgendeMaandKiezenCommand}" IsEnabled="{Binding KanVolgendeMaand}"
+                                        SemanticProperties.Description="{t:T inzicht.volgende-maand}" />
+                            </Grid>
+
+                            <VerticalStackLayout Spacing="10" IsVisible="{Binding HeeftRapport}">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="12">
+                                    <VerticalStackLayout>
+                                        <Label Text="{t:T home.bespaard}" Style="{StaticResource StatCaption}" />
+                                        <Label Text="{Binding RapportBespaard}" Style="{StaticResource StatValue}" FontSize="22"
+                                               TextColor="{AppThemeBinding Light={StaticResource SuccessText}, Dark={StaticResource SuccessTextDark}}" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1">
+                                        <Label Text="{t:T inzicht.stroomkosten}" Style="{StaticResource StatCaption}" />
+                                        <Label Text="{Binding RapportKosten}" Style="{StaticResource StatValue}" FontSize="22" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Row="1">
+                                        <Label Text="{t:T home.opgewekt}" Style="{StaticResource StatCaption}" />
+                                        <Label Text="{Binding RapportOpwek}" Style="{StaticResource StatValue}" FontSize="16" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Row="1" Grid.Column="1">
+                                        <Label Text="{t:T inzicht.teruglevering}" Style="{StaticResource StatCaption}" />
+                                        <Label Text="{Binding RapportTerug}" Style="{StaticResource StatValue}" FontSize="16" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                                <Label Text="{Binding RapportVergelijk}" Style="{StaticResource SubtitleLabel}" FontSize="14"
+                                       IsVisible="{Binding RapportVergelijk, Converter={StaticResource IsNotNullOrEmpty}}" />
+                                <Label Text="{Binding RapportGemist}" Style="{StaticResource CardTitle}" FontSize="14"
+                                       IsVisible="{Binding RapportGemist, Converter={StaticResource IsNotNullOrEmpty}}" />
+                                <Label Text="{Binding RapportBeste}" Style="{StaticResource StatCaption}"
+                                       IsVisible="{Binding RapportBeste, Converter={StaticResource IsNotNullOrEmpty}}" />
+                            </VerticalStackLayout>
+                            <Label Text="{Binding RapportMelding}" Style="{StaticResource SubtitleLabel}" FontSize="14"
+                                   IsVisible="{Binding RapportMelding, Converter={StaticResource IsNotNullOrEmpty}}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Batterijsimulator -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{t:T inzicht.batterij-titel}" Style="{StaticResource CardTitle}" />
+                            <Label Text="{Binding BatterijUitkomst}" Style="{StaticResource StatValue}" FontSize="22"
+                                   TextColor="{AppThemeBinding Light={StaticResource Navy900}, Dark={StaticResource Accent500}}" />
+                            <Label Text="{Binding BatterijTerug}" Style="{StaticResource SubtitleLabel}" FontSize="14"
+                                   IsVisible="{Binding BatterijTerug, Converter={StaticResource IsNotNullOrEmpty}}" />
+                            <Label Text="{Binding BatterijZelf}" Style="{StaticResource SubtitleLabel}" FontSize="14"
+                                   IsVisible="{Binding BatterijZelf, Converter={StaticResource IsNotNullOrEmpty}}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0">
+                                <Label Text="{t:T inzicht.batterij-maat}" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding BatterijMaatTekst}" Style="{StaticResource StatValue}" FontSize="16" />
+                            </Grid>
+                            <Slider Minimum="2" Maximum="30" Value="{Binding BatterijKwh}"
+                                    MinimumTrackColor="{StaticResource EnergyBattery}" ThumbColor="{StaticResource EnergyBattery}"
+                                    SemanticProperties.Description="{t:T inzicht.batterij-maat}" />
+                            <Label Text="{t:T inzicht.batterij-prijs}" Style="{StaticResource FieldLabel}" />
+                            <Border Style="{StaticResource InputBorder}">
+                                <Entry Text="{Binding BatterijPrijs}" Keyboard="Numeric" />
+                            </Border>
+                            <Label Text="{Binding BatterijBasis}" Style="{StaticResource StatCaption}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Vast of dynamisch -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{t:T inzicht.contract-titel}" Style="{StaticResource StatCaption}" />
+                            <Label Text="{Binding ContractKop}" Style="{StaticResource CardTitle}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding HeeftContract}">
+                                <VerticalStackLayout>
+                                    <Label Text="{t:T inzicht.contract-vast}" Style="{StaticResource StatCaption}" />
+                                    <Label Text="{Binding ContractVast}" Style="{StaticResource StatValue}" FontSize="18" />
+                                </VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1">
+                                    <Label Text="{t:T inzicht.contract-dynamisch}" Style="{StaticResource StatCaption}" />
+                                    <Label Text="{Binding ContractDynamisch}" Style="{StaticResource StatValue}" FontSize="18" />
+                                </VerticalStackLayout>
+                            </Grid>
+                            <Label Text="{Binding ContractUitleg}" Style="{StaticResource StatCaption}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Naast een vergelijkbaar huishouden -->
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="{t:T inzicht.vergelijk-titel}" Style="{StaticResource StatCaption}" />
+                            <Label Text="{Binding VergelijkKop}" Style="{StaticResource CardTitle}" />
+                            <VerticalStackLayout Spacing="8" IsVisible="{Binding HeeftBalken}">
+                                <Grid ColumnDefinitions="90,*,90" ColumnSpacing="8">
+                                    <Label Text="{t:T inzicht.vergelijk-jij}" Style="{StaticResource StatCaption}" VerticalOptions="Center" />
+                                    <ProgressBar Grid.Column="1" Progress="{Binding BalkEigen}" ProgressColor="{StaticResource Accent500}" VerticalOptions="Center" />
+                                    <Label Grid.Column="2" Text="{Binding BalkEigenTekst}" Style="{StaticResource StatValue}" FontSize="13" HorizontalTextAlignment="End" />
+                                </Grid>
+                                <Grid ColumnDefinitions="90,*,90" ColumnSpacing="8">
+                                    <Label Text="{t:T inzicht.vergelijk-gemiddeld}" Style="{StaticResource StatCaption}" VerticalOptions="Center" />
+                                    <ProgressBar Grid.Column="1" Progress="{Binding BalkGemiddeld}" ProgressColor="{StaticResource EnergyGrid}" VerticalOptions="Center" />
+                                    <Label Grid.Column="2" Text="{Binding BalkGemiddeldTekst}" Style="{StaticResource StatValue}" FontSize="13" HorizontalTextAlignment="End" />
+                                </Grid>
+                            </VerticalStackLayout>
+                            <Grid ColumnDefinitions="*,Auto,48,Auto" ColumnSpacing="4">
+                                <Label Text="{t:T inzicht.bewoners}" Style="{StaticResource FieldLabel}" VerticalOptions="Center" />
+                                <Button Grid.Column="1" Text="−" Style="{StaticResource SecondaryButton}" WidthRequest="48" Padding="0"
+                                        Command="{Binding MinderBewonersCommand}" SemanticProperties.Description="{t:T inzicht.minder-bewoners}" />
+                                <Label Grid.Column="2" Text="{Binding BewonersTekst}" Style="{StaticResource StatValue}" FontSize="18"
+                                       HorizontalTextAlignment="Center" VerticalOptions="Center" />
+                                <Button Grid.Column="3" Text="+" Style="{StaticResource SecondaryButton}" WidthRequest="48" Padding="0"
+                                        Command="{Binding MeerBewonersCommand}" SemanticProperties.Description="{t:T inzicht.meer-bewoners}" />
+                            </Grid>
+                            <Label Text="{Binding VergelijkUitleg}" Style="{StaticResource StatCaption}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </ScrollView>
+        </RefreshView>
+    </Grid>
+</ContentPage>

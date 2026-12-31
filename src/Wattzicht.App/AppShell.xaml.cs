@@ -32,6 +32,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute(nameof(InstallateurWoningPage), typeof(InstallateurWoningPage));
         Routing.RegisterRoute(nameof(FeedbackPage), typeof(FeedbackPage));
         Routing.RegisterRoute(nameof(HuishoudenPage), typeof(HuishoudenPage));
+        Routing.RegisterRoute(nameof(InzichtPage), typeof(InzichtPage));
 
         Navigated += OpNieuwScherm;
     }

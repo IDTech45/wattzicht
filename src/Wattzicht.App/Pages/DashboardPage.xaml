@@ -133,7 +133,7 @@
                                 <Label Grid.Column="1" Text="›" FontSize="24" VerticalOptions="Center" Style="{StaticResource SubtitleLabel}" />
                             </Grid>
                             <Border.GestureRecognizers>
-                                <TapGestureRecognizer Command="{Binding OpenAdviceCommand}" />
+                                <TapGestureRecognizer Command="{Binding OpenInzichtCommand}" />
                             </Border.GestureRecognizers>
                         </Border>
 

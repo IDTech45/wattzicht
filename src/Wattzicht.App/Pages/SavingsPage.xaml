@@ -167,6 +167,20 @@
                         </VerticalStackLayout>
                     </Border>
 
+                    <!-- De weg naar het rapport en de vergelijkingen. Onder de grafiek, want daar komt de vraag op. -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding ToonCijfers}">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenInzichtCommand}" />
+                        </Border.GestureRecognizers>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" MinimumHeightRequest="48">
+                            <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                                <Label Text="{t:T inzicht.titel}" Style="{StaticResource CardTitle}" />
+                                <Label Text="{t:T inzicht.kaart-uitleg}" Style="{StaticResource SubtitleLabel}" />
+                            </VerticalStackLayout>
+                            <Label Grid.Column="1" Text="›" FontSize="24" VerticalOptions="Center" Style="{StaticResource SubtitleLabel}" />
+                        </Grid>
+                    </Border>
+
                     <!-- Duurzaamheid dit jaar -->
                     <Border Style="{StaticResource Card}" IsVisible="{Binding HasSustainability}">
                         <VerticalStackLayout Spacing="10">

@@ -148,6 +148,9 @@ public sealed class Household
     /// </summary>
     public int? PvPanelCount { get; set; }
 
+    /// <summary>Met hoeveel mensen ze er wonen; alleen om het verbruik naast een vergelijkbaar huishouden te leggen.</summary>
+    public int? Bewoners { get; set; }
+
     /// <summary>Wanneer we voor het laatst meldden dat de panelen te weinig leveren.</summary>
     public DateTimeOffset? LastPerformancePushAt { get; set; }
 
@@ -315,6 +318,26 @@ public sealed class Device
     /// verandert iets in zijn huis; die twee horen niet onder dezelfde toestemming te vallen.
     /// </summary>
     public bool SturenToegestaan { get; set; }
+
+    /// <summary>Mag Wattzicht deze paal ook uit zichzelf laten wachten? Aparte keuze, standaard uit. Zie <see cref="SlimLaden"/>.</summary>
+    public bool SlimLaden { get; set; }
+
+    /// <summary>Hoeveel er per beurt in moet.</summary>
+    public double SlimLadenKwh { get; set; } = 20;
+
+    /// <summary>Hoe laat de auto klaar moet zijn, in minuten na middernacht (Nederlandse tijd).</summary>
+    public int SlimLadenKlaarOm { get; set; } = 7 * 60;
+
+    /// <summary>Sinds wanneer wij hem op pauze hebben staan; leeg als wij dat niet deden.</summary>
+    public DateTimeOffset? SlimLadenGepauzeerdAt { get; set; }
+
+    public DateTimeOffset? SlimLadenOpdrachtAt { get; set; }
+
+    /// <summary>De bewoner drukte zelf op Nu laden; tot dit moment laten we de paal met rust.</summary>
+    public DateTimeOffset? SlimLadenOverslaanTot { get; set; }
+
+    /// <summary>Waarom de laatste opdracht niet lukte; leeg als hij werd aangenomen.</summary>
+    public string? SlimLadenMelding { get; set; }
 
     public Guid Id { get; set; }
     public Guid HouseholdId { get; set; }

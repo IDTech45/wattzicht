@@ -17,6 +17,10 @@ public interface IPriceProvider
 
     /// <summary>Uurprijzen voor vandaag en (zodra gepubliceerd, rond 13:00) morgen. Lege lijst als de bron niet bereikbaar is.</summary>
     Task<IReadOnlyList<HourPrice>> GetPricesAsync(DateOnly today, CancellationToken ct);
+
+    /// <summary>De uurprijzen van een periode die al voorbij is. Lege lijst als de bron niet bereikbaar is.</summary>
+    Task<IReadOnlyList<HourPrice>> GetHistoryAsync(DateOnly from, DateOnly to, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<HourPrice>>([]);
 }
 
 /// <summary>
@@ -44,8 +48,33 @@ public sealed class EnergyZeroPriceProvider(
             return cached.Prices;
         }
 
-        var from = DutchTime.StartOfLocalDayUtc(today);
-        var till = DutchTime.StartOfLocalDayUtc(today.AddDays(2)).AddMilliseconds(-1);
+        if (await HaalOpAsync(today, today.AddDays(1), ct) is not { } prices)
+        {
+            return cached.Prices ?? [];
+        }
+
+        _cache[today] = (now, prices);
+        return prices;
+    }
+
+    // Prijzen van gisteren veranderen niet meer, dus een opgehaalde periode blijft staan tot de dag voorbij is.
+    private readonly ConcurrentDictionary<(DateOnly, DateOnly), IReadOnlyList<HourPrice>> _historie = new();
+
+    public async Task<IReadOnlyList<HourPrice>> GetHistoryAsync(DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        if (_historie.TryGetValue((from, to), out var bekend)) return bekend;
+        if (await HaalOpAsync(from, to, ct) is not { Count: > 0 } prijzen) return [];
+
+        if (_historie.Count > 40) _historie.Clear();
+        _historie[(from, to)] = prijzen;
+        return prijzen;
+    }
+
+    /// <summary>Haalt de prijzen van een reeks dagen op; <c>null</c> als het mislukt.</summary>
+    private async Task<IReadOnlyList<HourPrice>?> HaalOpAsync(DateOnly eerste, DateOnly laatste, CancellationToken ct)
+    {
+        var from = DutchTime.StartOfLocalDayUtc(eerste);
+        var till = DutchTime.StartOfLocalDayUtc(laatste.AddDays(1)).AddMilliseconds(-1);
         var url = "energyprices"
             + "?fromDate=" + Uri.EscapeDataString(from.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture))
             + "&tillDate=" + Uri.EscapeDataString(till.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture))
@@ -57,20 +86,18 @@ public sealed class EnergyZeroPriceProvider(
             using var response = await client.GetAsync(url, ct);
             if (!response.IsSuccessStatusCode)
             {
-                logger.LogWarning("EnergyZero gaf {Status} voor {Date}", (int)response.StatusCode, today);
-                return cached.Prices ?? [];
+                logger.LogWarning("EnergyZero gaf {Status} voor {Date}", (int)response.StatusCode, eerste);
+                return null;
             }
 
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
-            var prices = Parse(doc.RootElement);
-            _cache[today] = (now, prices);
-            return prices;
+            return Parse(doc.RootElement);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             logger.LogWarning(ex, "Uurprijzen ophalen bij EnergyZero mislukt");
-            return cached.Prices ?? [];
+            return null;
         }
     }
 

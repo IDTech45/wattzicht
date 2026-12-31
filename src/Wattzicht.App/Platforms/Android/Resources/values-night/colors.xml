@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In het donker: de knoppen in een vraagvenster nemen colorPrimary, en donkerblauw op donkergrijs lees je niet. -->
+<resources>
+  <color name="colorPrimary">#F5C518</color>
+  <color name="colorPrimaryDark">#0A2540</color>
+  <color name="colorAccent">#F5C518</color>
+</resources>

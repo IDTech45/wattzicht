@@ -23,6 +23,13 @@ Wat je daarna hoort te zien:
 De curve is elke dag dezelfde: dezelfde datum geeft altijd hetzelfde beeld. Een zomerdag levert meer op
 dan een winterdag, en de auto laadt drie nachten per week drie uur.
 
+**Energieadviseur** (31-12-2026): tik op de gele kaart op het beginscherm, of op Rapport en vergelijkingen bij
+Sturen. Met de proefwoning staan alle vijf de kaarten gevuld: coach met vijf dagen zon, maandrapport, batterij,
+vast of dynamisch, en het verbruik naast een vergelijkbaar huishouden (vul eerst het aantal bewoners in).
+
+**Slim laden** vraagt een Easee of Zaptec; de proefpaal kan het niet. De regels staan in `SlimLaden.cs` en worden
+nagespeeld in `SlimLadenTests` en `SlimLadenRondeTests`.
+
 Weghalen kan bij **Apparaten → Proefwoning weghalen**. Heb je ook een echt apparaat gekoppeld, dan
 blijven dat apparaat en zijn metingen staan.
 

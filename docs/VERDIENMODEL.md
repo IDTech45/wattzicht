@@ -55,6 +55,10 @@ De regel: **zien is gratis, begrijpen en besparen is Plus.**
 | Besparing in euro's | landelijk gemiddeld tarief | eigen leverancier, terugleverkosten en dynamisch |
 | Storingsmelding | omvormer offline | ook minder opwek dan verwacht, batterij laadt niet, laadpaal in fout |
 | "Laad nu"-advies | – | ja |
+| Energiecoach (voorstel voor morgen, zon vijf dagen vooruit) | ja | ja |
+| Batterij doorrekenen met eigen maat en prijs | ja | ja |
+| Vast of dynamisch op de eigen uren, verbruik naast een vergelijkbaar huishouden | – | ja |
+| Slim laden (de paal wacht zelf op zon of goedkope stroom) | – | ja |
 | Zelfvoorziening, CO2, maandrapport | – | ja |
 | CSV-export, widgets | – | ja |
 | Meerdere woningen | 1 | onbeperkt |

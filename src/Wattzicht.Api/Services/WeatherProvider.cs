@@ -31,6 +31,13 @@ public interface IWeatherProvider
     /// mooi weer is; dat is de context waarin de rest van de cijfers pas iets betekenen.
     /// </summary>
     Task<IReadOnlyList<DagWeer>> DailyForecastAsync(double lat, double lon, CancellationToken ct);
+
+    /// <summary>
+    /// Dezelfde uurverwachting, maar dan <paramref name="dagen"/> dagen vooruit. Apart van de korte, want
+    /// het advies over "het zonnigste moment" mag niet ineens over overmorgen gaan.
+    /// </summary>
+    Task<IReadOnlyList<HourlyIrradiance>> HourlyForecastAsync(double lat, double lon, int dagen, CancellationToken ct) =>
+        HourlyForecastAsync(lat, lon, ct);
 }
 
 /// <summary>Het weer van één dag zoals Open-Meteo het verwacht.</summary>
@@ -117,7 +124,22 @@ public sealed class OpenMeteoWeatherProvider(
         }
     }
 
-    public async Task<IReadOnlyList<HourlyIrradiance>> HourlyForecastAsync(double lat, double lon, CancellationToken ct)
+    /// <summary>Zoveel dagen halen we in één keer op; vandaag en morgen komen uit hetzelfde antwoord.</summary>
+    private const int DagenOphalen = 6;
+
+    public Task<IReadOnlyList<HourlyIrradiance>> HourlyForecastAsync(double lat, double lon, CancellationToken ct) =>
+        HourlyForecastAsync(lat, lon, 2, ct);
+
+    public async Task<IReadOnlyList<HourlyIrradiance>> HourlyForecastAsync(double lat, double lon, int dagen, CancellationToken ct)
+    {
+        var alles = await UurverwachtingAsync(lat, lon, ct);
+        // Tellen in UTC-dagen, precies zoals de weerdienst het zelf deed toen we er twee vroegen. Vraagt iemand
+        // meer, dan hoort de laatste Nederlandse dag er helemaal in te zitten.
+        var grens = new DateTimeOffset(clock.GetUtcNow().UtcDateTime.Date, TimeSpan.Zero).AddDays(dagen);
+        return alles.Where(u => u.StartUtc < grens).ToList();
+    }
+
+    private async Task<IReadOnlyList<HourlyIrradiance>> UurverwachtingAsync(double lat, double lon, CancellationToken ct)
     {
         var key = string.Create(CultureInfo.InvariantCulture, $"uur:{lat:0.00},{lon:0.00}");
         var now = clock.GetUtcNow();
@@ -129,7 +151,7 @@ public sealed class OpenMeteoWeatherProvider(
         // Tijden in UTC opvragen: alles binnen in rekent in UTC, en zo hoeven we hier niet met
         // zomertijd te goochelen op precies het moment dat die overgaat.
         var url = string.Create(CultureInfo.InvariantCulture,
-            $"https://api.open-meteo.com/v1/forecast?latitude={lat:0.00}&longitude={lon:0.00}&hourly=shortwave_radiation&forecast_days=2&timezone=UTC");
+            $"https://api.open-meteo.com/v1/forecast?latitude={lat:0.00}&longitude={lon:0.00}&hourly=shortwave_radiation&forecast_days={DagenOphalen}&timezone=UTC");
         try
         {
             var client = httpClientFactory.CreateClient(HttpClientName);
@@ -158,7 +180,7 @@ public sealed class OpenMeteoWeatherProvider(
         // kalenderdag en niet een moment, en "de hoogste temperatuur van vandaag" moet over onze dag
         // gaan en niet over een UTC-dag die om één uur 's nachts begint.
         var url = string.Create(CultureInfo.InvariantCulture,
-            $"https://api.open-meteo.com/v1/forecast?latitude={lat:0.00}&longitude={lon:0.00}&daily=weather_code,temperature_2m_max,temperature_2m_min,sunshine_duration&forecast_days=2&timezone=Europe%2FAmsterdam");
+            $"https://api.open-meteo.com/v1/forecast?latitude={lat:0.00}&longitude={lon:0.00}&daily=weather_code,temperature_2m_max,temperature_2m_min,sunshine_duration&forecast_days={DagenOphalen}&timezone=Europe%2FAmsterdam");
         try
         {
             var client = httpClientFactory.CreateClient(HttpClientName);

@@ -29,6 +29,13 @@ public static class MauiProgram
                 fonts.AddFont("IBMPlexMono-Medium.ttf", "MonoMedium");
             });
 
+#if ANDROID
+        // Het thema van Android zet elke knop in hoofdletters. Op de iPhone en de website staan ze gewoon in
+        // kleine letters, en "NOG GEEN ACCOUNT? MAAK ER EEN AAN" leest als geschreeuw.
+        Microsoft.Maui.Handlers.ButtonHandler.Mapper.AppendToMapping("GeenHoofdletters",
+            (handler, _) => handler.PlatformView.SetAllCaps(false));
+#endif
+
         // ---- Services ----
         builder.Services.AddSingleton<TokenStore>();
 
@@ -69,6 +76,7 @@ public static class MauiProgram
         builder.Services.AddTransient<HuishoudenViewModel>();
         builder.Services.AddTransient<SavingsViewModel>();
         builder.Services.AddTransient<AdviceViewModel>();
+        builder.Services.AddTransient<InzichtViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
 
         // ---- Pages ----
@@ -90,6 +98,7 @@ public static class MauiProgram
         builder.Services.AddTransient<StartPage>();
         builder.Services.AddTransient<SavingsPage>();
         builder.Services.AddTransient<AdvicePage>();
+        builder.Services.AddTransient<InzichtPage>();
         builder.Services.AddTransient<SettingsPage>();
 
 #if DEBUG

@@ -115,6 +115,17 @@ public static class HouseholdEndpoints
             .Produces<DeviceDto>()
             .ProducesValidationProblem();
 
+        household.MapGet("/devices/{id:guid}/smart-charging", SlimLadenAsync)
+            .WithSummary("Of deze paal zelf mag wachten op zon of goedkope stroom, en hoe hij er nu bij staat.")
+            .Produces<SlimLadenDto>()
+            .Produces(StatusCodes.Status404NotFound);
+
+        household.MapPut("/devices/{id:guid}/smart-charging", SlimLadenZettenAsync)
+            .WithSummary("Zet slim laden aan of uit, met hoeveel erin moet en hoe laat hij klaar moet zijn.")
+            .Produces<SlimLadenDto>()
+            .Produces(StatusCodes.Status402PaymentRequired)
+            .ProducesValidationProblem();
+
         household.MapPost("/devices/{id:guid}/charge", LaadopdrachtAsync)
             .WithSummary("Start of pauzeert het laden van deze paal.")
             .Produces(StatusCodes.Status204NoContent)
@@ -835,6 +846,11 @@ public static class HouseholdEndpoints
             fouten["pvPeakKw"] = ["Een piekvermogen ligt tussen 0,1 en 100 kWp."];
         }
 
+        if (request.Bewoners is < 1 or > 12)
+        {
+            fouten["bewoners"] = ["Vul in met hoeveel mensen je woont, van 1 tot 12."];
+        }
+
         if (fouten.Count > 0)
         {
             return Results.ValidationProblem(fouten);
@@ -843,6 +859,11 @@ public static class HouseholdEndpoints
         if (request.PvPeakKw is { } peak)
         {
             woning.PvPeakKw = Math.Round(peak, 2);
+        }
+
+        if (request.Bewoners is { } bewoners)
+        {
+            woning.Bewoners = bewoners;
         }
 
         var nieuwePlaats = Schoon(request.PostalCode);
@@ -956,6 +977,9 @@ public static class HouseholdEndpoints
         }
 
         apparaat.SturenToegestaan = request.Toestaan;
+        // Mag het sturen niet meer, dan ook het slimme laden niet. Staat hij op dat moment door ons op pauze, dan
+        // laat de eerstvolgende ronde hem los.
+        if (!request.Toestaan) apparaat.SlimLaden = false;
         await db.SaveChangesAsync(ct);
 
         return Results.Ok(HouseholdQueries.ToDto(apparaat, clock.GetUtcNow(), kanSturen: true));
@@ -975,6 +999,7 @@ public static class HouseholdEndpoints
         AppDbContext db,
         ConnectorRegistry registry,
         CredentialProtector protector,
+        TimeProvider clock,
         ILoggerFactory loggerFactory,
         CancellationToken ct)
     {
@@ -1026,11 +1051,87 @@ public static class HouseholdEndpoints
         if (credentials.Changed)
         {
             apparaat.EncryptedCredentials = protector.Protect(credentials.ToDictionary());
-            await db.SaveChangesAsync(ct);
         }
 
+        if (apparaat.SlimLaden)
+        {
+            // Wie zelf drukt wint, tot de volgende keer dat hij klaar moet zijn.
+            apparaat.SlimLadenOverslaanTot = SlimLaden.KlaarMomenten(clock.GetUtcNow(), apparaat.SlimLadenKlaarOm).Volgende;
+            apparaat.SlimLadenGepauzeerdAt = null;
+        }
+
+        await db.SaveChangesAsync(ct);
         return Results.NoContent();
     }
+
+    private static async Task<IResult> SlimLadenAsync(
+        Guid id, HttpContext http, AppDbContext db, TimeProvider clock, CancellationToken ct)
+    {
+        var householdId = http.User.GetHouseholdId()!.Value;
+        var paal = await db.Devices.FirstOrDefaultAsync(d => d.Id == id && d.HouseholdId == householdId, ct);
+        return paal is null ? Results.NotFound() : Results.Ok(SlimLadenDtoVan(paal, clock.GetUtcNow()));
+    }
+
+    private static async Task<IResult> SlimLadenZettenAsync(
+        Guid id,
+        SlimLadenRequest request,
+        HttpContext http,
+        AppDbContext db,
+        ConnectorRegistry registry,
+        CredentialProtector protector,
+        EntitlementService entitlement,
+        TimeProvider clock,
+        CancellationToken ct)
+    {
+        var householdId = http.User.GetHouseholdId()!.Value;
+        var paal = await db.Devices.FirstOrDefaultAsync(d => d.Id == id && d.HouseholdId == householdId, ct);
+        if (paal is null) return Results.NotFound();
+
+        var fouten = new Dictionary<string, string[]>();
+        if (request.Kwh is < 1 or > 150) fouten["kwh"] = ["Vul in hoeveel kilowattuur erin moet, tussen 1 en 150."];
+        if (request.KlaarOmMinuut is < 0 or > 1439) fouten["klaarOm"] = ["Kies een tijdstip tussen 00:00 en 23:59."];
+
+        var connector = registry.Get(paal.Brand);
+        if (request.Aan && (connector is null || !connector.KanSturen))
+        {
+            fouten["sturen"] = [$"{paal.Brand} kan (nog) niet worden aangestuurd."];
+        }
+        else if (request.Aan && !paal.SturenToegestaan)
+        {
+            fouten["sturen"] = ["Zet eerst bij deze paal aan dat Wattzicht hem mag starten en pauzeren."];
+        }
+
+        if (fouten.Count > 0) return Results.ValidationProblem(fouten);
+
+        if (request.Aan && !await entitlement.MagPlusFunctieAsync(householdId, ct))
+        {
+            return Results.Json(new { reden = PlusGrens.Reden("Slim laden") }, statusCode: StatusCodes.Status402PaymentRequired);
+        }
+
+        paal.SlimLaden = request.Aan;
+        paal.SlimLadenKwh = request.Kwh;
+        paal.SlimLadenKlaarOm = request.KlaarOmMinuut;
+        paal.SlimLadenOverslaanTot = null;
+        paal.SlimLadenMelding = null;
+
+        // Uitzetten betekent meteen loslaten, niet over vijf minuten.
+        if (!request.Aan && paal.SlimLadenGepauzeerdAt is not null && connector is { KanSturen: true })
+        {
+            paal.SlimLadenMelding = await SlimLadenWorker.VoerUitAsync(paal, connector, protector, Laadopdracht.Start, ct);
+            if (paal.SlimLadenMelding is null) paal.SlimLadenGepauzeerdAt = null;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return Results.Ok(SlimLadenDtoVan(paal, clock.GetUtcNow()));
+    }
+
+    private static SlimLadenDto SlimLadenDtoVan(Device paal, DateTimeOffset nu) => new(
+        paal.SlimLaden,
+        paal.SlimLadenKwh,
+        paal.SlimLadenKlaarOm,
+        paal.SlimLadenGepauzeerdAt is not null,
+        paal.SlimLadenOverslaanTot is { } tot && tot > nu ? tot : null,
+        paal.SlimLadenMelding);
 
     /// <summary>
     /// Nu uitlezen, op verzoek van de bewoner.

@@ -42,6 +42,9 @@ public sealed class Taal : INotifyPropertyChanged
     /// <summary>De naam van de gekozen taal, voor het instellingenscherm.</summary>
     public static string Naam => Keuzes.FirstOrDefault(k => k.Code == _code)?.Naam ?? "Nederlands";
 
+    /// <summary>Hoe getallen en datums in de gekozen taal geschreven worden.</summary>
+    public static System.Globalization.CultureInfo Cultuur => Teksten.Cultuur(_code);
+
     private Taal() { }
 
     public event PropertyChangedEventHandler? PropertyChanged;

@@ -185,6 +185,9 @@ public partial class SavingsViewModel : BaseViewModel
     private DateOnly _laatsteTot;
 
     [RelayCommand]
+    private Task OpenInzichtAsync() => Shell.Current.GoToAsync(nameof(Pages.InzichtPage));
+
+    [RelayCommand]
     private void GrafiekWisselen()
     {
         _grafiekHandmatig = true;

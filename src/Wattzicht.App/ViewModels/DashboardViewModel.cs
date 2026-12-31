@@ -203,7 +203,7 @@ public partial class DashboardViewModel : BaseViewModel
         DateTimeOffset Op,
         IReadOnlyList<DeviceDto> Apparaten,
         DashboardDto? Dashboard,
-        DayTipDto? Tip,
+        CoachDto? Coach,
         WeerDto? Weer);
 
     private static Voorraad? _gedeeld;
@@ -277,7 +277,7 @@ public partial class DashboardViewModel : BaseViewModel
                     DateTimeOffset.UtcNow,
                     devices,
                     await _api.GetDashboardAsync(),
-                    await _api.GetDayTipAsync(),
+                    await _api.ProbeerCoachAsync(),
                     await _api.WeerAsync()));
             }
 
@@ -296,9 +296,12 @@ public partial class DashboardViewModel : BaseViewModel
         OmvormerId = voorraad.Apparaten.FirstOrDefault(d => d.Type == DeviceType.Inverter)?.Id;
         if (voorraad.Dashboard is { } dashboard) Apply(dashboard);
 
-        HasDayTip = voorraad.Tip is not null;
-        DayTipHeadline = voorraad.Tip?.Headline ?? string.Empty;
-        DayTipBody = voorraad.Tip?.Body ?? string.Empty;
+        // Valt er niets te doen en niets te verwachten, dan blijft de kaart weg; op het scherm van de
+        // adviseur staat het dan wel.
+        var coach = voorraad.Coach;
+        HasDayTip = coach is not null && (coach.Actie is not null || coach.VerwachtKwh >= 0.5);
+        DayTipHeadline = coach?.Kop ?? string.Empty;
+        DayTipBody = coach is null ? string.Empty : string.Join(" ", new[] { coach.Tekst, coach.Actie }.Where(z => !string.IsNullOrEmpty(z)));
 
         ZetWeer(voorraad.Weer);
     }
@@ -391,11 +394,11 @@ public partial class DashboardViewModel : BaseViewModel
             ct.ThrowIfCancellationRequested();
             var dashboard = await _api.GetDashboardAsync();
             ct.ThrowIfCancellationRequested();
-            var tip = await _api.GetDayTipAsync();
+            var coach = await _api.ProbeerCoachAsync();
             ct.ThrowIfCancellationRequested();
             var weer = await _api.WeerAsync();
 
-            _gedeeld = new Voorraad(DateTimeOffset.UtcNow, devices, dashboard, tip, weer);
+            _gedeeld = new Voorraad(DateTimeOffset.UtcNow, devices, dashboard, coach, weer);
         }
         catch (Exception)
         {
@@ -453,6 +456,9 @@ public partial class DashboardViewModel : BaseViewModel
 
     [RelayCommand]
     private Task OpenAlertsAsync() => Shell.Current.GoToAsync(nameof(AlertsPage));
+
+    [RelayCommand]
+    private Task OpenInzichtAsync() => Shell.Current.GoToAsync(nameof(InzichtPage));
 
     /// <summary>Naar het scherm waar die twee dingen staan.</summary>
     [RelayCommand]

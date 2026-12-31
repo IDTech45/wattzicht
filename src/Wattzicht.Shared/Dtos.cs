@@ -128,11 +128,13 @@ public sealed record HouseholdDto(
 /// <param name="PostalCode">Postcode; alleen de vier cijfers en de letters worden gebruikt.</param>
 /// <param name="City">Plaats; mag leeg als de postcode er staat.</param>
 /// <param name="PvPeakKw">Piekvermogen van de panelen in kWp.</param>
+/// <param name="Bewoners">Met hoeveel mensen ze er wonen.</param>
 public sealed record UpdateHouseholdRequest(
     string? Name = null,
     string? PostalCode = null,
     string? City = null,
-    double? PvPeakKw = null);
+    double? PvPeakKw = null,
+    int? Bewoners = null);
 
 /// <summary>White-label instellingen van een installateur, zoals de app ze toont.</summary>
 /// <param name="Id">Unieke id.</param>
@@ -418,6 +420,18 @@ public sealed record ApparaatHernoemenRequest(string Naam);
 /// <summary>Verzoek om een laadpaal te starten of te pauzeren.</summary>
 /// <param name="Start">True is laden, false is pauzeren.</param>
 public sealed record LaadopdrachtRequest(bool Start);
+
+/// <summary>Hoe slim laden bij een paal staat (GET /devices/{id}/smart-charging).</summary>
+/// <param name="Kwh">Hoeveel er per beurt in moet.</param>
+/// <param name="KlaarOmMinuut">Hoe laat hij klaar moet zijn, in minuten na middernacht.</param>
+/// <param name="Wacht">Of Wattzicht hem nu laat wachten.</param>
+/// <param name="OverslaanTot">De bewoner koos zelf; tot dan bemoeien we ons er niet mee.</param>
+/// <param name="Melding">Waarom de laatste opdracht niet lukte.</param>
+public sealed record SlimLadenDto(
+    bool Aan, double Kwh, int KlaarOmMinuut, bool Wacht = false, DateTimeOffset? OverslaanTot = null, string? Melding = null);
+
+/// <summary>Slim laden aan- of uitzetten (PUT /devices/{id}/smart-charging).</summary>
+public sealed record SlimLadenRequest(bool Aan, double Kwh = 20, int KlaarOmMinuut = 420);
 
 /// <summary>Verzoek om het sturen van een paal aan of uit te zetten.</summary>
 public sealed record SturenRequest(bool Toestaan);
@@ -1243,6 +1257,119 @@ public sealed record WeerDto(
     DagWeerDto Vandaag,
     DagWeerDto? Morgen,
     ZonBlokDto? ZonVanMorgen);
+
+// ---------------------------------------------------------------------------
+// Energieadviseur
+// ---------------------------------------------------------------------------
+
+/// <summary>Eén dag vooruit in de zonverwachting van dit dak.</summary>
+/// <param name="VerwachtKwh">Wat de panelen naar verwachting maken; null zonder panelen of aan de rand van de verwachting.</param>
+public sealed record CoachDagDto(DateOnly Datum, WeerSoort? Soort, double? TempMaxC, double? ZonUren, double? VerwachtKwh);
+
+/// <summary>Het voorstel van de energiecoach (GET /insights/coach).</summary>
+/// <param name="Kop">Eén regel met het belangrijkste, zo mogelijk een bedrag.</param>
+/// <param name="Tekst">Waar dat op rust.</param>
+/// <param name="Actie">Wat je er concreet voor doet; null als er niets te doen valt.</param>
+/// <param name="OverDag">Over welke dag dit gaat: vandaag, of vanaf de middag morgen.</param>
+/// <param name="VerwachtKwh">Verwachte opwek op die dag.</param>
+/// <param name="VerwachtEur">Wat die opwek waard is; null als we niet weten waar de stroom heen gaat.</param>
+/// <param name="ExtraEur">Wat de actie extra oplevert; null als dat niets voorstelt.</param>
+/// <param name="Van">Begin van het aangeraden blok.</param>
+/// <param name="Tot">Einde van het aangeraden blok.</param>
+/// <param name="Dagen">De komende dagen.</param>
+/// <param name="MaandEur">Deze maand tot nu toe bespaard.</param>
+/// <param name="MaandVerwachtEur">Waar de maand op uitkomt als het zo doorgaat; null in de eerste dagen.</param>
+public sealed record CoachDto(
+    string Kop,
+    string Tekst,
+    string? Actie,
+    DateOnly OverDag,
+    double? VerwachtKwh,
+    decimal? VerwachtEur,
+    decimal? ExtraEur,
+    DateTimeOffset? Van,
+    DateTimeOffset? Tot,
+    IReadOnlyList<CoachDagDto> Dagen,
+    decimal MaandEur,
+    decimal? MaandVerwachtEur);
+
+/// <summary>Wat een batterij van een gekozen maat zou doen (GET /insights/battery).</summary>
+/// <param name="Dagen">Over hoeveel gemeten dagen dit gaat.</param>
+/// <param name="HeelJaar">Of daar een zomer en een winter in zitten.</param>
+/// <param name="PerJaarEur">Per jaar, met de regels vanaf 2027; null bij te weinig dagen.</param>
+/// <param name="TerugverdientijdJaar">Prijs gedeeld door opbrengst; null zonder prijs of opbrengst.</param>
+/// <param name="ZelfvoorzienendNu">Deel van het verbruik uit eigen stroom, in procenten.</param>
+/// <param name="ZelfvoorzienendMet">Hetzelfde, met deze batterij erbij.</param>
+/// <param name="HeeftAlBatterij">Dan gaat deze som over een tweede.</param>
+public sealed record BatterijSimulatieDto(
+    double Kwh,
+    decimal? PrijsEur,
+    int Dagen,
+    bool HeelJaar,
+    decimal? PerJaarEur,
+    double? TerugverdientijdJaar,
+    int? ZelfvoorzienendNu,
+    int? ZelfvoorzienendMet,
+    bool HeeftAlBatterij = false);
+
+/// <summary>Vast tegenover dynamisch op de eigen uren (GET /insights/contract).</summary>
+/// <param name="Genoeg">Of er genoeg uren gemeten zijn voor een eerlijke vergelijking.</param>
+/// <param name="VastEur">Wat deze stroom kostte tegen het vaste tarief, na teruglevering.</param>
+/// <param name="DynamischEur">Dezelfde stroom tegen de uurprijs van dat moment.</param>
+/// <param name="PerMaandVerschilEur">Positief: dynamisch was goedkoper.</param>
+/// <param name="EigenTarief">False als de bewoner zijn tarief niet invulde en we met het gemiddelde rekenen.</param>
+public sealed record ContractVergelijkingDto(
+    bool Genoeg,
+    int UrenGemeten,
+    int UrenNodig,
+    bool HeeftDynamisch,
+    DateOnly? Van,
+    DateOnly? Tot,
+    double AfnameKwh,
+    double TerugKwh,
+    decimal? VastEur,
+    decimal? DynamischEur,
+    decimal? PerMaandVerschilEur,
+    bool EigenTarief = true);
+
+/// <summary>Het rapport van één maand (GET /insights/month).</summary>
+/// <param name="MeterkastGemeten">Zonder meting in de meterkast blijven kosten en gemiste besparing leeg.</param>
+/// <param name="GemistKwh">Wat dezelfde dag eerst wegging en later weer van het net kwam.</param>
+/// <param name="GemistEur">Wat dat had gescheeld als het in huis was gebleven.</param>
+public sealed record MaandrapportDto(
+    DateOnly Maand,
+    int Dagen,
+    double PvKwh,
+    double ZelfKwh,
+    double TerugKwh,
+    double AfnameKwh,
+    double GeladenKwh,
+    decimal BespaardEur,
+    bool MeterkastGemeten,
+    decimal? KostenEur,
+    decimal? TerugleveringEur,
+    double? GemistKwh,
+    decimal? GemistEur,
+    DateOnly? BesteDag,
+    decimal? BesteDagEur,
+    decimal? VorigeMaandEur,
+    double? VorigJaarPvKwh,
+    double? LeverancierAfnameKwh);
+
+/// <summary>Het eigen verbruik naast een vergelijkbaar huishouden (GET /insights/compare).</summary>
+/// <param name="EigenKwhPerJaar">Verbruik per jaar zonder de auto; null bij te weinig gemeten dagen.</param>
+/// <param name="GemiddeldKwh">Het gemiddelde van een huishouden met evenveel mensen; null als dat aantal niet is ingevuld.</param>
+/// <param name="VerschilProcent">Negatief is zuiniger dan gemiddeld.</param>
+/// <param name="ZonderAuto">Of er geladen kilowatturen van de auto vanaf zijn gehaald.</param>
+public sealed record WoningVergelijkingDto(
+    int? Bewoners,
+    int Dagen,
+    int DagenNodig,
+    double? EigenKwhPerJaar,
+    int? GemiddeldKwh,
+    int? VerschilProcent,
+    bool ZonderAuto,
+    string Bron);
 
 /// <summary>Een aaneengesloten blok uren waarin de zon doorzet.</summary>
 /// <param name="VanUur">Beginuur in Nederlandse tijd (0–23).</param>
