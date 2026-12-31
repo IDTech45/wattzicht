@@ -60,7 +60,7 @@ De regel: **zien is gratis, begrijpen en besparen is Plus.**
 | Vast of dynamisch op de eigen uren, verbruik naast een vergelijkbaar huishouden | – | ja |
 | Slim laden (de paal wacht zelf op zon of goedkope stroom) | – | ja |
 | Zelfvoorziening, CO2, maandrapport | – | ja |
-| CSV-export, widgets | – | ja |
+| CSV-export, widget op het beginscherm (Android) | – | ja |
 | Meerdere woningen | 1 | onbeperkt |
 | Aanbiedingen-tegel | zichtbaar | verborgen |
 | LaadCash-promotie en ERE-opbrengst | ja | ja |

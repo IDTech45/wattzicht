@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alleen voor het voorbeeld in de widgetkiezer van Android; in de app komen teksten uit Wattzicht.Shared/Taal. -->
+<resources>
+  <string name="widget_opgewekt">Vandaag opgewekt</string>
+  <string name="widget_bespaard">Vandaag bespaard</string>
+</resources>

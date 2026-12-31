@@ -89,3 +89,15 @@ dotnet build src/Wattzicht.App/Wattzicht.App.csproj -f net9.0-android -c Debug -
 
 Let op: `adb shell pm clear` wist bij een debugbuild ook de snel-deploy-bestanden, en dan start de app
 niet meer. Opnieuw installeren lost dat op.
+
+## De widget op het beginscherm (Android)
+
+Houd een leeg stuk van het beginscherm ingedrukt, kies Widgets en zoek op Wattzicht. Sleep hem naar het scherm terwijl
+de app dicht is: binnen een paar tellen staan er cijfers. Log daarna uit in de app: er hoort "Open Wattzicht en log in"
+te staan, zonder getal. De regels voor de tekst staan in `Wattzicht.Shared/WidgetTekst.cs`, met tests ernaast.
+
+## LaadCash koppelen
+
+Zie docs/LAADCASH-KOPPELING.md. Lokaal: start LaadCash op poort 5099 met `Wattzicht__SharedSecret` en
+`Wattzicht__ApiBase=http://localhost:8080`, en geef de API hier hetzelfde geheim met `Laadcash__SharedSecret` en
+`Laadcash__ApiBase=http://host.docker.internal:5099`.

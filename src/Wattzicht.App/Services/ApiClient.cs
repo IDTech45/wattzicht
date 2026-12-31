@@ -79,6 +79,10 @@ public sealed class ApiClient
     public Task<DashboardDto> GetDashboardAsync(CancellationToken ct = default) =>
         GetAsync<DashboardDto>("/dashboard", ct);
 
+    /// <summary>Dezelfde cijfers voor de widget; de server zegt nee (402) als die niet bij het abonnement hoort.</summary>
+    public Task<DashboardDto> WidgetAsync(CancellationToken ct = default) =>
+        GetAsync<DashboardDto>("/dashboard/widget", ct);
+
     public Task<LiveSnapshotDto> GetLiveAsync(CancellationToken ct = default) =>
         GetAsync<LiveSnapshotDto>("/dashboard/live", ct);
 

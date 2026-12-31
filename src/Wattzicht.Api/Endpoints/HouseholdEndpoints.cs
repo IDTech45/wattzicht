@@ -72,6 +72,11 @@ public static class HouseholdEndpoints
             .WithSummary("Alles voor het startscherm: live, vandaag, maand, jaar en meldingen.")
             .Produces<DashboardDto>();
 
+        household.MapGet("/dashboard/widget", WidgetAsync)
+            .WithSummary("Dezelfde cijfers, voor de widget op het beginscherm van de telefoon. Hoort bij Plus.")
+            .Produces<DashboardDto>()
+            .Produces(StatusCodes.Status402PaymentRequired);
+
         household.MapGet("/dashboard/live", LiveAsync)
             .WithSummary("Alleen de actuele energiestromen (voor snelle verversing).")
             .Produces<LiveSnapshotDto>();
@@ -1356,6 +1361,15 @@ public static class HouseholdEndpoints
             user.Household is null ? null : HouseholdQueries.ToDto(user.Household),
             HouseholdQueries.ToDto(user.Installer),
             user.EmailVerifiedAt is not null));
+    }
+
+    private static async Task<IResult> WidgetAsync(
+        HttpContext http, HouseholdQueries queries, EntitlementService entitlement, CancellationToken ct)
+    {
+        var householdId = http.User.GetHouseholdId()!.Value;
+        return await entitlement.MagPlusFunctieAsync(householdId, ct)
+            ? Results.Ok(await queries.DashboardAsync(householdId, ct))
+            : Results.Json(new { reden = PlusGrens.Reden("De widget") }, statusCode: StatusCodes.Status402PaymentRequired);
     }
 
     private static async Task<IResult> DashboardAsync(HttpContext http, HouseholdQueries queries, CancellationToken ct)

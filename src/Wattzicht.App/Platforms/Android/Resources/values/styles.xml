@@ -27,6 +27,22 @@
     <item name="colorAccent">@color/colorAccent</item>
   </style>
 
+  <!-- De widget op het beginscherm. -->
+  <style name="WidgetKop">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:textColor">#9FB4C6</item>
+    <item name="android:textSize">12sp</item>
+    <item name="android:maxLines">1</item>
+  </style>
+  <style name="WidgetGetal">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:textSize">24sp</item>
+    <item name="android:textStyle">bold</item>
+    <item name="android:maxLines">1</item>
+  </style>
+
   <!-- Het opstartscherm zelf laten we met rust: dat bouwt MAUI zelf op uit splash.svg en de kleur
        die in het projectbestand staat, en die staat al op hetzelfde donkerblauw. -->
 

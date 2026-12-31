@@ -153,6 +153,7 @@ public sealed class AuthService
         _tokens.Clear();
         Household = null;
         Rol = UserRole.Resident;
+        Widget.Leegmaken();
         LoggedOut?.Invoke(this, EventArgs.Empty);
     }
 }

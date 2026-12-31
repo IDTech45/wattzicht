@@ -535,6 +535,7 @@ public partial class DashboardViewModel : BaseViewModel
 
     private void Apply(DashboardDto dashboard)
     {
+        Widget.Ververs();
         Live = dashboard.Live;
         UpdatedAtText = dashboard.Live is null
             ? Taal.T("home.nog-geen-meting")
