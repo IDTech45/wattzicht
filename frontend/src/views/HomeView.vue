@@ -74,7 +74,7 @@ const vragen = [
   {
     vraag: 'Stuurt Wattzicht mijn batterij of laadpaal aan?',
     antwoord:
-      'Nee, nog niet. De app leest uit en rekent voor wanneer laden het voordeligst is, maar zet zelf niets aan of uit. Dat staat wel op de lijst.',
+      'Je laadpaal wel, als je dat zelf aanzet. Met Slim laden pauzeert en start de app je laadpaal op eigen zon of goedkope uren, en jij zegt hoe laat de auto klaar moet zijn. Je batterij sturen we niet aan; daarvoor zie je wel wat het beste moment is.',
   },
 ]
 
@@ -102,6 +102,30 @@ const features = [
     text: 'Wattzicht kijkt naar de stroomprijs per uur en je eigen zon, en zegt wanneer je de auto laadt of de wasmachine aanzet. Met de besparing erbij in euro’s.',
     tone: 'sun',
     icon: 'pi-sliders-h',
+  },
+  {
+    title: 'Slim laden',
+    text: 'Zet het aan en je laadpaal wacht zelf op je eigen zon of op de goedkoopste uren van de nacht. Je zegt hoe laat de auto klaar moet zijn. Dat werkt nu met Zaptec en Easee.',
+    tone: 'battery',
+    icon: 'pi-car',
+  },
+  {
+    title: 'Je energieadviseur',
+    text: 'Reken met je eigen verbruik na wat een thuisbatterij zou doen en of een dynamisch contract bij je past. Elke maand staat er een rapport klaar van wat het je kostte en scheelde.',
+    tone: 'sun',
+    icon: 'pi-chart-line',
+  },
+  {
+    title: 'Laadvergoeding erbij',
+    text: 'Zit je bij LaadCash, onze app voor laadvergoeding? Koppel je account en je ziet die vergoeding naast je besparing. Je laadbeurten komen dan vanzelf mee.',
+    tone: 'battery',
+    icon: 'pi-link',
+  },
+  {
+    title: 'Op je beginscherm',
+    text: 'Op Android zet je een widget neer met wat je vandaag opwekte en bespaarde. Dan hoef je de app niet eens te openen.',
+    tone: 'sun',
+    icon: 'pi-mobile',
   },
 ]
 
@@ -192,7 +216,7 @@ const features = [
     <div class="wz-wrap">
       <div class="section-head">
         <h2>Wat je ziet</h2>
-        <p class="wz-lead">Vier dingen die elke app voor zonnepanelen zou moeten doen, en bijna geen enkele doet.</p>
+        <p class="wz-lead">Van de stroom die nu loopt tot een voorstel voor morgen.</p>
       </div>
       <div class="features">
         <article v-for="f in features" :key="f.title" class="feature" :class="`feature--${f.tone}`">
