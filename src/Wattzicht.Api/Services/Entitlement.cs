@@ -76,7 +76,9 @@ public sealed record EntitlementDto(bool Plus, string? Source, DateTimeOffset? U
 /// </summary>
 public sealed class EntitlementService(AppDbContext db, TimeProvider clock, IConfiguration config)
 {
-    /// <summary>Staat Plus aan? Tot 1 januari 2027 niet; de data wordt intussen wel bijgehouden.</summary>
+    /// <summary>
+    /// Staat Plus aan? Nog niet: op 31-12-2026 is het uitgesteld tot de app een koopscherm heeft. Zie docs/VERDIENMODEL.md.
+    /// </summary>
     public bool PlusEnabled => config.GetValue("Plus:Enabled", false);
 
     /// <summary>

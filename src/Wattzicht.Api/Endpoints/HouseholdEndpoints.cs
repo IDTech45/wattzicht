@@ -1454,6 +1454,7 @@ public static class HouseholdEndpoints
         ConnectorRegistry registry,
         CredentialProtector protector,
         SubscriptionWriter subscriptions,
+        EntitlementService entitlement,
         TimeProvider clock,
         ILoggerFactory loggerFactory,
         CancellationToken ct)
@@ -1474,7 +1475,7 @@ public static class HouseholdEndpoints
 
         return await KoppelAsync(
             new ConnectDeviceRequest(DeviceBrand.Enphase, DeviceType.Inverter, inlog),
-            sessie.Woning, db, registry, protector, subscriptions, clock, loggerFactory, ct);
+            sessie.Woning, db, registry, protector, subscriptions, entitlement, clock, loggerFactory, ct);
     }
 
     /// <summary>
@@ -1506,11 +1507,12 @@ public static class HouseholdEndpoints
         ConnectorRegistry registry,
         CredentialProtector protector,
         SubscriptionWriter subscriptions,
+        EntitlementService entitlement,
         TimeProvider clock,
         ILoggerFactory loggerFactory,
         CancellationToken ct) =>
         await KoppelAsync(request, http.User.GetHouseholdId()!.Value, db, registry, protector,
-            subscriptions, clock, loggerFactory, ct);
+            subscriptions, entitlement, clock, loggerFactory, ct);
 
     /// <summary>
     /// Het koppelen zelf, los van de vraag wie het vraagt.
@@ -1526,6 +1528,7 @@ public static class HouseholdEndpoints
         ConnectorRegistry registry,
         CredentialProtector protector,
         SubscriptionWriter subscriptions,
+        EntitlementService entitlement,
         TimeProvider clock,
         ILoggerFactory loggerFactory,
         CancellationToken ct)
@@ -1680,8 +1683,9 @@ public static class HouseholdEndpoints
 
         // Eerste koppeling van deze woning: zeven dagen Plus, zonder betaalgegevens. Dit is het
         // moment waarop iemand de app voor het eerst echt gebruikt, en pas dan is Plus iets waard.
-        // Eén keer per woning; opnieuw koppelen geeft geen tweede proefperiode.
-        await subscriptions.StartTrialIfFirstAsync(householdId, ct);
+        // Eén keer per woning; opnieuw koppelen geeft geen tweede proefperiode. Zolang Plus dicht is begint hij niet:
+        // alles is dan al gratis, en die week zou op zijn voordat er iets te proberen valt.
+        if (entitlement.PlusEnabled) await subscriptions.StartTrialIfFirstAsync(householdId, ct);
 
         // Ook de herstelde koppelingen teruggeven: voor de app is "deze paal hangt er weer in"
         // hetzelfde bericht als "deze paal is gekoppeld", en een lege lijst zou lezen als niets.

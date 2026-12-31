@@ -168,8 +168,7 @@ public sealed class LaadcashKoppelingTests
         Assert.True(await Cadeau(db).GeefAsync(Woning));
         var rij = await db.Subscriptions.IgnoreQueryFilters().SingleAsync();
         Assert.Equal(SubscriptionSource.Laadcash, rij.Source);
-        // Plus gaat pas op 1 januari open; de maanden tellen vanaf dan.
-        Assert.Equal(EntitlementService.PlusOpenVanaf.AddMonths(3), rij.EndsAt);
+        Assert.Equal(Nu.AddMonths(3), rij.EndsAt);
 
         _klok.Advance(TimeSpan.FromDays(200));
         Assert.False(await Cadeau(db).GeefAsync(Woning));
@@ -192,8 +191,19 @@ public sealed class LaadcashKoppelingTests
         Assert.Equal(cadeau, await Cadeau(db).GeefAsync(Woning));
     }
 
-    private LaadcashCadeau Cadeau(AppDbContext db) =>
-        new(db, new SubscriptionWriter(db, _klok, NullLogger<SubscriptionWriter>.Instance), _klok);
+    [Fact]
+    public async Task Zolang_Plus_dicht_is_bewaren_we_het_cadeau()
+    {
+        await ZetWoningAsync();
+        await using var db = Db();
+        Assert.False(await Cadeau(db, plusAan: false).GeefAsync(Woning));
+        Assert.Empty(await db.Subscriptions.IgnoreQueryFilters().ToListAsync());
+    }
+
+    private LaadcashCadeau Cadeau(AppDbContext db, bool plusAan = true) =>
+        new(db, new SubscriptionWriter(db, _klok, NullLogger<SubscriptionWriter>.Instance), _klok,
+            new EntitlementService(db, _klok, new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Plus:Enabled"] = plusAan ? "true" : "false" }).Build()));
 
     // ---- de kans voor de installateur ----
 

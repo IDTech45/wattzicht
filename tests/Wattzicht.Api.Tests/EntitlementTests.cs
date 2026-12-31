@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Wattzicht.Api.Data;
 using Wattzicht.Api.Services;
+using Wattzicht.Shared;
 
 namespace Wattzicht.Api.Tests;
 
@@ -279,6 +280,46 @@ public sealed class EntitlementTests
     }
 
     [Fact]
+    public async Task Zolang_Plus_dicht_is_waarschuwt_en_deelt_de_controle_niets_uit()
+    {
+        await using var db = Db();
+        await Writer(db).StartTrialIfFirstAsync(AndereWoning);
+        await MetApparaatEnLaadcashAsync(db);
+        _klok.Advance(TimeSpan.FromDays(6));
+
+        Assert.Equal(0, (await Worker(db, plusAan: false).RunAsync(default)).Gewaarschuwd);
+        Assert.Equal(0, await ActieveRijen(db));
+    }
+
+    [Fact]
+    public async Task Gaat_Plus_open_dan_krijgen_de_eerste_gebruikers_hun_week_en_hun_cadeau_een_keer()
+    {
+        await using var db = Db();
+        await MetApparaatEnLaadcashAsync(db);
+        _klok.Advance(TimeSpan.FromDays(120));
+
+        await Worker(db).RunAsync(default);
+        await Worker(db).RunAsync(default);
+
+        var cadeau = await db.Subscriptions.SingleAsync(s => s.HouseholdId == Woning);
+        Assert.Equal(SubscriptionSource.Laadcash, cadeau.Source);
+        Assert.Equal(_klok.GetUtcNow().AddMonths(LaadcashCadeau.Maanden), cadeau.EndsAt);
+        Assert.Equal(SubscriptionSource.Trial, (await db.Subscriptions.SingleAsync(s => s.HouseholdId == AndereWoning)).Source);
+    }
+
+    /// <summary>Allebei een apparaat; alleen de eerste woning zit ook bij LaadCash.</summary>
+    private async Task MetApparaatEnLaadcashAsync(AppDbContext db)
+    {
+        foreach (var id in new[] { Woning, AndereWoning })
+        {
+            db.Devices.Add(new Device { Id = Guid.NewGuid(), HouseholdId = id, Type = DeviceType.Inverter, Name = "Dak", ExternalId = id.ToString() });
+        }
+
+        (await db.Households.SingleAsync(h => h.Id == Woning)).LaadcashLinkedAt = _klok.GetUtcNow();
+        await db.SaveChangesAsync();
+    }
+
+    [Fact]
     public async Task Een_proefperiode_die_nog_lang_loopt_krijgt_niets()
     {
         await using var db = Db();
@@ -299,19 +340,21 @@ public sealed class EntitlementTests
         await db.Subscriptions.CountAsync(s => s.HouseholdId == Woning && s.Status == SubscriptionStatus.Active);
 
     private EntitlementService Entitlement(bool plusAan, AppDbContext? db = null) =>
-        new(db ?? Db(), _klok, new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Plus:Enabled"] = plusAan ? "true" : "false" })
-            .Build());
+        new(db ?? Db(), _klok, Config(plusAan));
 
     private SubscriptionWriter Writer(AppDbContext db) =>
         new(db, _klok, NullLogger<SubscriptionWriter>.Instance);
 
-    private SubscriptionWorker Worker(AppDbContext db) =>
-        new(new EenScope(db), _klok, new ConfigurationBuilder().Build(), new Taakhartslag(_klok),
-            NullLogger<SubscriptionWorker>.Instance);
+    private static IConfiguration Config(bool plusAan) => new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?> { ["Plus:Enabled"] = plusAan ? "true" : "false" })
+        .Build();
+
+    private SubscriptionWorker Worker(AppDbContext db, bool plusAan = true) =>
+        new(new EenScope(db, Writer(db), new LaadcashCadeau(db, Writer(db), _klok, Entitlement(plusAan, db))), _klok,
+            Config(plusAan), new Taakhartslag(_klok), NullLogger<SubscriptionWorker>.Instance);
 
     /// <summary>Een scope-fabriek die altijd dezelfde in-memory database teruggeeft.</summary>
-    private sealed class EenScope(AppDbContext db) : IServiceScopeFactory, IServiceScope, IServiceProvider
+    private sealed class EenScope(AppDbContext db, SubscriptionWriter writer, LaadcashCadeau cadeau) : IServiceScopeFactory, IServiceScope, IServiceProvider
     {
         public IServiceScope CreateScope() => this;
         public IServiceProvider ServiceProvider => this;
@@ -320,6 +363,8 @@ public sealed class EntitlementTests
         public object? GetService(Type serviceType) =>
             serviceType == typeof(AppDbContext) ? db
             : serviceType == typeof(IPushSender) ? new TelPushSender()
+            : serviceType == typeof(SubscriptionWriter) ? writer
+            : serviceType == typeof(LaadcashCadeau) ? cadeau
             : null;
     }
 

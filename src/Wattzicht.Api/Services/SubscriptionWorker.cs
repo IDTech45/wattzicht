@@ -68,6 +68,23 @@ public sealed class SubscriptionWorker(
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
+    /// <summary>
+    /// Wie er al was voordat Plus openging krijgt zijn proefweek en zijn cadeau op de dag dat het open is. Allebei
+    /// komen ze maar één keer; daarna doet dit niets meer.
+    /// </summary>
+    private static async Task DeelUitAsync(IServiceProvider diensten, AppDbContext db, CancellationToken ct)
+    {
+        var cadeau = diensten.GetRequiredService<LaadcashCadeau>();
+        var gekoppeld = await db.Households.IgnoreQueryFilters()
+            .Where(h => h.LaadcashLinkedAt != null).Select(h => h.Id).ToListAsync(ct);
+        foreach (var id in gekoppeld) await cadeau.GeefAsync(id, ct);
+
+        var abonnementen = diensten.GetRequiredService<SubscriptionWriter>();
+        var metApparaat = await db.Households.IgnoreQueryFilters()
+            .Where(h => h.Devices.Any()).Select(h => h.Id).ToListAsync(ct);
+        foreach (var id in metApparaat) await abonnementen.StartTrialIfFirstAsync(id, ct);
+    }
+
     /// <summary>Eén ronde. Intern zodat een test hem direct kan aanroepen.</summary>
     internal async Task<(int Verlopen, int Gewaarschuwd)> RunAsync(CancellationToken ct)
     {
@@ -104,6 +121,16 @@ public sealed class SubscriptionWorker(
                 rij.Status = SubscriptionStatus.Active;
             }
         }
+
+        // Zolang Plus dicht is, is er geen proef om over te waarschuwen en niets om uit te delen.
+        if (!configuration.GetValue("Plus:Enabled", false))
+        {
+            if (verlopen.Count > 0 || klaarstaand.Count > 0) await db.SaveChangesAsync(ct);
+            return (verlopen.Count, 0);
+        }
+
+        await db.SaveChangesAsync(ct);
+        await DeelUitAsync(scope.ServiceProvider, db, ct);
 
         // 3. Proefperiodes die binnen een week aflopen en nog geen waarschuwing kregen.
         var grens = now + WaarschuwVoor;

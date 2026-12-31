@@ -38,9 +38,18 @@ store iets anders af dan er op het scherm stond.
 betaalpagina, ook niet voor het jaarabonnement. Een eigen betaalpartij komt later en alleen voor
 installateurs, want dat zijn bedrijven.
 
-Plus gaat open op **1 januari 2027**, de dag dat de saldering stopt. Tot die tijd is alles gratis:
-`PLUS_ENABLED=false`. De abonnementen lopen intussen wel gewoon mee, zodat de administratie op die
-dag al klopt en proefperiodes die nu starten niet met terugwerkende kracht rechtgezet hoeven worden.
+**Plus is uitgesteld (Ibrahim, 31-12-2026).** Hij zou op 1 januari 2027 opengaan, maar de app heeft geen
+koopscherm en er is nog geen verkoopplan. Tot die tijd is alles gratis: `PLUS_ENABLED=false`. Proefweken en
+het cadeau van LaadCash beginnen pas als Plus open is; wie er dan al is krijgt ze op die dag (`SubscriptionWorker`).
+
+Voordat hij aan mag:
+
+1. Koopscherm in de app, met "aankopen herstellen" (Google Play Billing en Apple In-App Purchase).
+2. De twee abonnementen aanmaken in beide winkels, en de sleutels op de server; zie STORES.md. Op 31-12-2026
+   waren die van Apple leeg en ontbrak het bestand van Google.
+3. Een echte proefaankoop, verlenging en opzegging in allebei de winkels.
+4. De huidige gebruikers van tevoren laten weten wat er verandert, en dan pas `PLUS_ENABLED=true`.
+
 De LaadCash-promotie staat **niet** achter die vlag en is nu al live.
 
 ## Wat zit er in Gratis en wat in Plus
@@ -69,7 +78,7 @@ Zet nooit iets achter Plus dat nu gratis is zonder het hier te veranderen.
 
 **Waar die grens in de code staat:** `Services/PlusGrens.cs` voor de getallen, en
 `EntitlementService.MagPlusFunctieAsync` voor de vraag "mag deze woning dit?". Die tweede is
-belangrijk: zolang `Plus:Enabled` uit staat geeft hij altijd ja, want tot 1 januari 2027 is alles
+belangrijk: zolang `Plus:Enabled` uit staat geeft hij altijd ja, want dan is alles
 gratis. Zonder dat onderscheid raken de huidige gebruikers hun laadplan en hun export vandaag al
 kwijt, maanden voordat ze iets kunnen kopen.
 
