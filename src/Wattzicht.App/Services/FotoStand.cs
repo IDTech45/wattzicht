@@ -13,12 +13,16 @@ public static class FotoStand
     /// <summary>Het scherm om te openen, of null als de app gewoon gestart is.</summary>
     public static string? Scherm => Lees("WATTZICHT_FOTO_SCHERM");
 
-    public static async Task InloggenAsync(AuthService auth)
+    public static async Task InloggenAsync(AuthService auth, ApiClient api)
     {
         if (Scherm is null || await auth.IsLoggedInAsync()) return;
         if (Lees("WATTZICHT_FOTO_EMAIL") is not { } email || Lees("WATTZICHT_FOTO_WACHTWOORD") is not { } wachtwoord) return;
 
         await auth.LoginAsync(email, wachtwoord);
+
+        // Het beoordelingsaccount heet "Proefwoning App Review" en had geen plaats, en zo stond het ook in de winkel.
+        if (auth.Household is { } woning && woning.Name.StartsWith("Proefwoning", StringComparison.OrdinalIgnoreCase))
+            auth.ZetHuishouden(await api.WoningBijwerkenAsync(new(Name: "Thuis", City: "Enschede", PvPeakKw: 4.2, Bewoners: 3)));
     }
 
     private static string? Lees(string naam) =>

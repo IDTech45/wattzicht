@@ -70,7 +70,7 @@ public partial class App : Application
         try
         {
 #if DEBUG
-            await FotoStand.InloggenAsync(_auth);
+            await FotoStand.InloggenAsync(_auth, _diensten.GetRequiredService<ApiClient>());
 #endif
             loggedIn = await _auth.IsLoggedInAsync();
             if (loggedIn)

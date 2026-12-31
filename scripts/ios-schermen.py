@@ -28,6 +28,7 @@ SCHERMEN = (
     ("03-apparaten.png", "//main/devices"),
     ("04-besparing.png", "//main/savings"),
     ("05-meer.png", "//main/settings"),
+    ("06-adviseur.png", "InzichtPage"),
 )
 
 
