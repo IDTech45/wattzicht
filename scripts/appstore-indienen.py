@@ -55,6 +55,11 @@ def ding(soort, attributen=None, relaties=None, nummer=None):
 
 def zet_beelden(taal_id, soort, bestanden):
     sets = vraag("GET", f"appStoreVersionLocalizations/{taal_id}/appScreenshotSets", limit=50)["data"]
+    # Een oude reeks in een ander iPhone-formaat gaat bij Apple voor op toestellen met die maat, dus die moet weg.
+    for oud in sets:
+        ander = oud["attributes"]["screenshotDisplayType"]
+        if ander != soort and ander.startswith("APP_IPHONE") and soort.startswith("APP_IPHONE"):
+            vraag("DELETE", f"appScreenshotSets/{oud['id']}")
     doel = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == soort), None)
     if doel is None:
         doel = vraag("POST", "appScreenshotSets", ding(
@@ -134,6 +139,16 @@ def main():
         return
 
     build = wacht_op_build(app, a.versie, a.build)
+
+    # Staat er een versie in een inzending die nooit verstuurd is, dan zit die op slot. Eerst eruit halen.
+    concepten = vraag("GET", "reviewSubmissions", **{
+        "filter[app]": app["id"], "filter[platform]": "IOS", "filter[state]": "READY_FOR_REVIEW"})["data"]
+    for c in concepten:
+        for item in vraag("GET", f"reviewSubmissions/{c['id']}/items")["data"]:
+            vraag("DELETE", f"reviewSubmissionItems/{item['id']}")
+    if concepten:
+        time.sleep(20)  # Apple zet de versie niet meteen terug op bewerkbaar
+        versies = vraag("GET", f"apps/{app['id']}/appStoreVersions", **{"filter[platform]": "IOS", "limit": 5})["data"]
 
     versie = next((v for v in versies if v["attributes"]["versionString"] == a.versie), None) \
         or next((v for v in versies if v["attributes"]["appStoreState"] in BEWERKBAAR), None)

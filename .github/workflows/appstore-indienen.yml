@@ -43,6 +43,6 @@ jobs:
           OPTIES=()
           if [ "$INDIENEN" = "true" ]; then
             OPTIES+=(--indienen --versie "$VERSIE" --build "$BUILD" --nieuw distributie/whatsnew)
-            if [ "$BEELDEN" = "true" ]; then OPTIES+=(--iphone docs/screenshots/appstore); fi
+            if [ "$BEELDEN" = "true" ]; then OPTIES+=(--iphone docs/screenshots/appstore --ipad docs/screenshots/appstore/ipad); fi
           fi
           python3 scripts/appstore-indienen.py --bundle nl.wattzicht.app "${OPTIES[@]}"
