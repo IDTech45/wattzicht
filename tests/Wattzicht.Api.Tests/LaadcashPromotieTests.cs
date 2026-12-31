@@ -96,9 +96,9 @@ public sealed class LaadcashPromotieTests
 
         Assert.True(promo.Show);
         Assert.True(promo.ShowPopup);
-        // 10 kWh per dag maal 365 maal 0,118 is ongeveer 430 euro, afgerond op tientallen.
-        Assert.Equal(430m, promo.EstimatedYearlyEur);
-        Assert.Contains("430", promo.PopupBody);
+        // 10 kWh per dag maal 365 maal 0,069 is ongeveer 250 euro, afgerond op tientallen.
+        Assert.Equal(250m, promo.EstimatedYearlyEur);
+        Assert.Contains("250", promo.PopupBody);
         Assert.Contains("src=wattzicht", promo.DeepLink);
         Assert.Contains(woning.ToString(), promo.DeepLink);
     }
@@ -106,7 +106,7 @@ public sealed class LaadcashPromotieTests
     [Fact]
     public async Task Onder_vijftig_euro_per_jaar_zeggen_we_niets()
     {
-        // Een halve kilowattuur per dag is ongeveer 21 euro per jaar. Daar val je niemand voor lastig.
+        // Een halve kilowattuur per dag is ongeveer 13 euro per jaar. Daar val je niemand voor lastig.
         await using var db = Db();
         var woning = await Woning(db, metLaadpaal: true);
         await Laadsessies(db, woning, dagen: 90, kwhPerDag: 0.5);

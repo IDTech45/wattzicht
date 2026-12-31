@@ -24,6 +24,10 @@ public static class InzichtEndpoints
             .WithSummary("Het voorstel voor vandaag of morgen, met de zonverwachting van de komende dagen.")
             .Produces<CoachDto>();
 
+        groep.MapGet("/total", TotaalAsync)
+            .WithSummary("Besparing en laadvergoeding bij elkaar, over de laatste twaalf maanden.")
+            .Produces<TotaalDto>();
+
         groep.MapGet("/battery", BatterijAsync)
             .WithSummary("Wat een batterij van deze maat en prijs bij deze woning zou doen.")
             .Produces<BatterijSimulatieDto>()
@@ -102,6 +106,24 @@ public static class InzichtEndpoints
             maand.Sum(m => m.SavedEur),
             maand.Count(m => m.Date < vandaag),
             weer);
+    }
+
+    private static async Task<IResult> TotaalAsync(
+        HttpContext http, AppDbContext db, LaadcashPromotie laadcash, TimeProvider clock, CancellationToken ct)
+    {
+        var woningId = http.User.GetHouseholdId()!.Value;
+        var vandaag = DutchTime.LocalDate(clock.GetUtcNow());
+        var vanaf = vandaag.AddDays(-365);
+        var bespaard = await db.DailySummaries
+            .Where(s => s.HouseholdId == woningId && s.Date > vanaf && s.Date <= vandaag && s.SavedEur > 0)
+            .Select(s => s.SavedEur)
+            .ToListAsync(ct);
+        var promo = await laadcash.VoorWoningAsync(woningId, ct);
+
+        return Results.Ok(new TotaalDto(
+            Math.Round(bespaard.Sum(), 2), bespaard.Count,
+            promo.Linked, promo.Linked ? promo.EarnedThisYearEur : null, promo.Linked ? promo.PaidEur : null,
+            promo is { Linked: false, EstimatedYearlyEur: > 0 } ? promo.EstimatedYearlyEur : null));
     }
 
     private static async Task<IResult> BatterijAsync(

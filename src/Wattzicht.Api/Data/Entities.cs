@@ -120,6 +120,15 @@ public sealed class Household
     public DateTimeOffset? LaadcashLaaddataAt { get; set; }
 
     /// <summary>
+    /// De laadvergoeding over de laatste twaalf maanden volgens LaadCash, bij de ERE-prijs van nu en na commissie.
+    /// Leeg zolang we het niet weten; een nul zou zeggen dat het niets oplevert.
+    /// </summary>
+    public decimal? LaadcashVerwachtEur { get; set; }
+
+    /// <summary>Wat LaadCash daarvan al heeft uitbetaald.</summary>
+    public decimal? LaadcashUitbetaaldEur { get; set; }
+
+    /// <summary>
     /// De energieleverancier van deze woning, zoals die in supplier_tariffs staat. Alleen Plus
     /// rekent hiermee; zonder Plus geldt het landelijke gemiddelde.
     /// </summary>
@@ -739,7 +748,7 @@ public sealed class Subscription
     public Guid HouseholdId { get; set; }
     public Household Household { get; set; } = null!;
 
-    /// <summary>trial, installer, apple, google of manual; zie <c>SubscriptionSource</c>.</summary>
+    /// <summary>trial, installer, apple, google, manual of laadcash; zie <c>SubscriptionSource</c>.</summary>
     public string Source { get; set; } = string.Empty;
 
     /// <summary>

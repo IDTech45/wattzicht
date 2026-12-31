@@ -50,6 +50,18 @@
                         </VerticalStackLayout>
                     </Border>
 
+                    <!-- Besparing en laadvergoeding samen -->
+                    <Border Style="{StaticResource Card}" IsVisible="{Binding HeeftTotaal}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{t:T inzicht.totaal}" Style="{StaticResource StatCaption}" />
+                            <Label Text="{Binding TotaalEur}" Style="{StaticResource StatValue}" FontSize="30"
+                                   TextColor="{AppThemeBinding Light={StaticResource SuccessText}, Dark={StaticResource SuccessTextDark}}" />
+                            <Label Text="{Binding TotaalOpbouw}" Style="{StaticResource SubtitleLabel}" FontSize="14" />
+                            <Label Text="{Binding TotaalTip}" Style="{StaticResource SubtitleLabel}" FontSize="14"
+                                   IsVisible="{Binding TotaalTip, Converter={StaticResource IsNotNullOrEmpty}}" />
+                        </VerticalStackLayout>
+                    </Border>
+
                     <!-- Maandrapport -->
                     <Border Style="{StaticResource Card}">
                         <VerticalStackLayout Spacing="10">

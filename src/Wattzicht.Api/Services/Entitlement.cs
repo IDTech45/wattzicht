@@ -23,7 +23,10 @@ public static class SubscriptionSource
     /// <summary>Met de hand gezet door Wattzicht, bijvoorbeeld bij een coulanceregeling.</summary>
     public const string Manual = "manual";
 
-    public static readonly string[] Alle = [Trial, Installer, Apple, Google, Manual];
+    /// <summary>Drie maanden cadeau bij het koppelen van een LaadCash-account; zie <see cref="LaadcashCadeau"/>.</summary>
+    public const string Laadcash = "laadcash";
+
+    public static readonly string[] Alle = [Trial, Installer, Apple, Google, Manual, Laadcash];
 
     public static bool Bestaat(string? bron) => bron is not null && Alle.Contains(bron);
 }
@@ -181,6 +184,7 @@ public sealed class EntitlementService(AppDbContext db, TimeProvider clock, ICon
         SubscriptionSource.Apple => "Plus via je abonnement in de App Store.",
         SubscriptionSource.Google => "Plus via je abonnement in Google Play.",
         SubscriptionSource.Manual => "Plus, door Wattzicht ingesteld.",
+        SubscriptionSource.Laadcash => $"Plus cadeau omdat je bij LaadCash zit, tot {rij.EndsAt:dd-MM-yyyy}.",
         _ => "Plus.",
     };
 

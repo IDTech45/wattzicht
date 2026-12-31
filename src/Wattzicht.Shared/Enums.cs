@@ -89,7 +89,10 @@ public enum OpportunityKind
     Battery = 0,
     SmartCharging = 1,
     Inspection = 2,
-    DynamicContract = 3
+    DynamicContract = 3,
+
+    /// <summary>Er wordt thuis geladen, maar de laadvergoeding wordt niet geïnd.</summary>
+    Laadcash = 4
 }
 
 /// <summary>

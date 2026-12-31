@@ -1,3 +1,22 @@
+# De koppeling tussen Wattzicht en LaadCash
+
+Stand 31-12-2026: alles hieronder is gebouwd en draait.
+
+| Wat | Waar |
+| --- | --- |
+| Nieuwe klant vanuit Wattzicht | `laadcash.nl/register?src=wattzicht&home=...` |
+| Bestaande klant koppelt zijn account | Meer → LaadCash → "Al klant bij LaadCash?"; `POST /laadcash/koppellink` geeft een ondertekende link (15 minuten geldig), toestemming geeft hij ingelogd op `laadcash.nl/app/wattzicht` |
+| Terugmelden | `POST /laadcash/linked`; stopt de promotie en geeft eenmalig drie maanden Plus (`LaadcashCadeau`) |
+| Laadbeurten per dag | `GET /api/v1/wattzicht/laaddata`, avondronde |
+| Vergoeding, laatste twaalf maanden | `GET /api/v1/wattzicht/opbrengst`, avondronde |
+| Prijs per kWh | `GET /api/v1/public/settings`, twee keer per dag (`LaadcashTarief`) |
+| Losmaken | bij Account op laadcash.nl; Wattzicht merkt het in de volgende avondronde |
+
+Het kaartje in de link maakt `LaadcashKaartje` hier en leest `WattzichtKaartje` daar. Beide kanten hebben een test
+met dezelfde vaste waarde; verandert één kant, dan valt daar een test om.
+
+De oorspronkelijke opdracht staat hieronder.
+
 # Taak voor de LaadCash-repo: aanmeldingen vanuit Wattzicht
 
 Wattzicht is klaar. Dit is wat er aan de LaadCash-kant nog moet gebeuren, zodat een Wattzicht-

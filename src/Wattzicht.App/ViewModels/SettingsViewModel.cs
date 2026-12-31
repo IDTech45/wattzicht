@@ -597,14 +597,45 @@ public partial class SettingsViewModel : BaseViewModel
     // Wattzicht en LaadCash zijn allebei van DoganTech, en wie thuis laadt laat geld liggen zolang
     // hij zijn ERE's niet laat inboeken. De server bepaalt wat er te tonen valt: wie al klant is
     // krijgt geen aanbieding meer, en wie "niet meer tonen" koos hoort er nooit meer iets over.
-    [ObservableProperty][NotifyPropertyChangedFor(nameof(HeeftLaadcash))] private LaadcashPromoDto? _laadcash;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeeftLaadcash), nameof(LaadcashKanKoppelen), nameof(LaadcashGekoppeld),
+        nameof(LaadcashNogNiet), nameof(LaadcashTitel), nameof(LaadcashTekst))]
+    private LaadcashPromoDto? _laadcash;
 
-    public bool HeeftLaadcash => Laadcash is { Show: true };
+    public bool HeeftLaadcash => Laadcash is { Show: true } or { KanKoppelen: true };
+    public bool LaadcashKanKoppelen => Laadcash is { KanKoppelen: true };
     public bool LaadcashGekoppeld => Laadcash is { Linked: true };
     public bool LaadcashNogNiet => Laadcash is { Show: true, Linked: false };
 
-    public string LaadcashTitel => Laadcash?.Title ?? Taal.T("meer.verdien-geld-met-je-laadpaal");
-    public string LaadcashTekst => Laadcash?.Body ?? "";
+    public string LaadcashTitel => Laadcash switch
+    {
+        { Linked: true } => Taal.T("meer.laadvergoeding"),
+        { Show: true, Title: { } titel } => titel,
+        _ => Taal.T("meer.verdien-geld-met-je-laadpaal"),
+    };
+
+    public string LaadcashTekst => Laadcash switch
+    {
+        { Linked: true, EarnedThisYearEur: { } eur } => string.Format(
+            Taal.T("meer.laadvergoeding-bedrag"), eur.ToString("0", Taal.Cultuur), (Laadcash.PaidEur ?? 0).ToString("0", Taal.Cultuur)),
+        { Linked: true } => Taal.T("meer.laadvergoeding-volgt"),
+        _ => Laadcash?.Body ?? "",
+    };
+
+    /// <summary>Wie al klant is bij LaadCash koppelt dat account; de toestemming geeft hij daar, ingelogd.</summary>
+    [RelayCommand]
+    private Task LaadcashKoppelenAsync() => RunSafeAsync(async () =>
+    {
+        var link = (await _api.LaadcashKoppelLinkAsync()).Url;
+        try
+        {
+            await Launcher.Default.OpenAsync(link);
+        }
+        catch (Exception)
+        {
+            await ShowAlertAsync(Taal.T("meer.openen-lukt-niet"), Taal.T("meer.offertepagina-niet-geopend"));
+        }
+    }, _auth);
 
     [RelayCommand]
     private async Task LaadcashOpenenAsync()

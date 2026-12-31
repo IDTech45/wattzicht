@@ -1208,7 +1208,9 @@ public sealed record ChargePlanDto(
 /// <param name="PopupBody">Tekst voor de popup.</param>
 /// <param name="DeepLink">Waar de knop heen gaat, met woning en e-mailadres erin.</param>
 /// <param name="Linked">Of deze woning al bij LaadCash zit.</param>
-/// <param name="EarnedThisYearEur">De echte opbrengst, zodra er een koppeling is.</param>
+/// <param name="EarnedThisYearEur">De laadvergoeding over de laatste twaalf maanden, zodra er een koppeling is.</param>
+/// <param name="PaidEur">Wat daarvan al is uitbetaald.</param>
+/// <param name="KanKoppelen">Of de bewoner een LaadCash-account dat hij al heeft hier kan koppelen.</param>
 public sealed record LaadcashPromoDto(
     bool Show,
     bool ShowPopup,
@@ -1220,7 +1222,12 @@ public sealed record LaadcashPromoDto(
     string? PopupBody,
     string? DeepLink,
     bool Linked,
-    decimal? EarnedThisYearEur);
+    decimal? EarnedThisYearEur,
+    decimal? PaidEur = null,
+    bool KanKoppelen = false);
+
+/// <summary>De link naar LaadCash waarmee de bewoner zijn bestaande account aan deze woning hangt.</summary>
+public sealed record LaadcashKoppelLinkDto(string Url);
 
 // ---------------------------------------------------------------------------
 // Het weer
@@ -1261,6 +1268,19 @@ public sealed record WeerDto(
 // ---------------------------------------------------------------------------
 // Energieadviseur
 // ---------------------------------------------------------------------------
+
+/// <summary>Besparing en laadvergoeding bij elkaar, over de laatste twaalf maanden.</summary>
+/// <param name="BespaardEur">Wat de panelen, de batterij en thuis laden (tegenover openbaar) bespaarden.</param>
+/// <param name="Dagen">Over hoeveel gemeten dagen dat gaat.</param>
+/// <param name="LaadcashGekoppeld">Of er een LaadCash-account aan deze woning hangt.</param>
+/// <param name="VergoedingEur">De laadvergoeding bij de ERE-prijs van nu; null als we die niet kennen.</param>
+/// <param name="UitbetaaldEur">Wat daarvan al is uitbetaald.</param>
+/// <param name="MogelijkPerJaarEur">Zonder koppeling: wat de laadpaal per jaar ongeveer zou opleveren.</param>
+public sealed record TotaalDto(
+    decimal BespaardEur, int Dagen, bool LaadcashGekoppeld, decimal? VergoedingEur, decimal? UitbetaaldEur, decimal? MogelijkPerJaarEur)
+{
+    public decimal TotaalEur => BespaardEur + (VergoedingEur ?? 0);
+}
 
 /// <summary>Eén dag vooruit in de zonverwachting van dit dak.</summary>
 /// <param name="VerwachtKwh">Wat de panelen naar verwachting maken; null zonder panelen of aan de rand van de verwachting.</param>

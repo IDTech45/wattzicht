@@ -916,6 +916,14 @@ public static class TekstenEn
         ["coach.scheelt"] = "That saves about {0} extra.",
 
         // ---- energieadviseur ----
+        ["meer.laadcash-koppelen"] = "Already with LaadCash? Connect your account",
+        ["meer.laadvergoeding"] = "Your charging fee, last twelve months",
+        ["meer.laadvergoeding-bedrag"] = "About € {0} at the current ERE price, of which € {1} has been paid out.",
+        ["meer.laadvergoeding-volgt"] = "We will fetch your charging fee from LaadCash tonight.",
+        ["inzicht.totaal"] = "Everything together, last twelve months",
+        ["inzicht.totaal-samen"] = "{0} saved and about {1} charging fee, of which {2} has been paid out. Charging at home counts as a saving compared with a public charger.",
+        ["inzicht.totaal-besparing"] = "Saved, measured over {0} days. Charging at home counts compared with a public charger.",
+        ["inzicht.totaal-mogelijk"] = "Your charger can add about {0} a year through LaadCash. You arrange that under More.",
         ["inzicht.titel"] = "Energy adviser",
         ["inzicht.openen"] = "Report and comparisons",
         ["inzicht.kaart-uitleg"] = "Your monthly report, a battery worked out, fixed or dynamic",

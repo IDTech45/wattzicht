@@ -84,6 +84,7 @@ const opportunityTone: Record<OpportunityKind, string> = {
   smartcharging: 'charger',
   inspection: 'danger',
   dynamiccontract: 'grid',
+  laadcash: 'charger',
 }
 
 const live = computed(() => data.value?.live ?? null)

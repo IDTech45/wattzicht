@@ -46,6 +46,12 @@ public partial class InzichtViewModel(ApiClient api, AuthService auth) : BaseVie
     [ObservableProperty] private bool _heeftDagen;
     public ObservableCollection<CoachDagRij> Dagen { get; } = [];
 
+    // ---- alles bij elkaar ----
+    [ObservableProperty] private bool _heeftTotaal;
+    [ObservableProperty] private string _totaalEur = string.Empty;
+    [ObservableProperty] private string _totaalOpbouw = string.Empty;
+    [ObservableProperty] private string _totaalTip = string.Empty;
+
     // ---- maandrapport ----
     [ObservableProperty] private DateOnly _maand = VorigeMaand();
     [ObservableProperty] private string _maandNaam = string.Empty;
@@ -99,7 +105,7 @@ public partial class InzichtViewModel(ApiClient api, AuthService auth) : BaseVie
         await RunSafeAsync(async () =>
         {
             var coach = LaadCoachAsync();
-            await Task.WhenAll(coach, LaadRapportAsync(), LaadBatterijAsync(), LaadContractAsync(), LaadVergelijkingAsync());
+            await Task.WhenAll(coach, LaadTotaalAsync(), LaadRapportAsync(), LaadBatterijAsync(), LaadContractAsync(), LaadVergelijkingAsync());
             Geladen = true;
         }, _auth);
         IsRefreshing = false;
@@ -148,6 +154,20 @@ public partial class InzichtViewModel(ApiClient api, AuthService auth) : BaseVie
             ? zin + " " + string.Format(Taal.T("inzicht.maand-verwacht"), EuroRond(v))
             : zin;
     }
+
+    /// <summary>Besparing en laadvergoeding samen. Zonder cijfers blijft de kaart weg; een nul zegt hier niets.</summary>
+    private Task LaadTotaalAsync() => KaartAsync(async () =>
+    {
+        var t = await _api.TotaalAsync();
+        TotaalEur = EuroRond(t.TotaalEur);
+        TotaalOpbouw = t.VergoedingEur is { } v
+            ? string.Format(Taal.T("inzicht.totaal-samen"), EuroRond(t.BespaardEur), EuroRond(v), EuroRond(t.UitbetaaldEur ?? 0))
+            : string.Format(Taal.T("inzicht.totaal-besparing"), t.Dagen);
+        TotaalTip = t.MogelijkPerJaarEur is { } m
+            ? string.Format(Taal.T("inzicht.totaal-mogelijk"), EuroRond(m))
+            : t.LaadcashGekoppeld && t.VergoedingEur is null ? Taal.T("meer.laadvergoeding-volgt") : string.Empty;
+        HeeftTotaal = t.TotaalEur > 0;
+    }, _ => HeeftTotaal = false);
 
     private Task LaadRapportAsync() => KaartAsync(async () =>
     {

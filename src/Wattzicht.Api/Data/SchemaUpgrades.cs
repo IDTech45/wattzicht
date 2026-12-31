@@ -290,6 +290,10 @@ public static class SchemaUpgrades
         """ALTER TABLE devices ADD COLUMN IF NOT EXISTS "SlimLadenOpdrachtAt" timestamp with time zone NULL""",
         """ALTER TABLE devices ADD COLUMN IF NOT EXISTS "SlimLadenOverslaanTot" timestamp with time zone NULL""",
         """ALTER TABLE devices ADD COLUMN IF NOT EXISTS "SlimLadenMelding" text NULL""",
+
+        // De laadvergoeding van LaadCash naast de besparing (31-12-2026).
+        """ALTER TABLE households ADD COLUMN IF NOT EXISTS "LaadcashVerwachtEur" numeric(12,2) NULL""",
+        """ALTER TABLE households ADD COLUMN IF NOT EXISTS "LaadcashUitbetaaldEur" numeric(12,2) NULL""",
     ];
 
     public static async Task ApplyAsync(AppDbContext db, CancellationToken ct = default)

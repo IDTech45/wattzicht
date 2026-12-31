@@ -126,6 +126,10 @@
                                 Style="{StaticResource SecondaryButton}"
                                 Command="{Binding LaadcashOpenenCommand}"
                                 IsVisible="{Binding LaadcashNogNiet}" />
+                        <Button Text="{t:T meer.laadcash-koppelen}"
+                                Style="{StaticResource LinkButton}"
+                                Command="{Binding LaadcashKoppelenCommand}"
+                                IsVisible="{Binding LaadcashKanKoppelen}" />
                         <Label Text="{t:T meer.je-bent-gekoppeld-met-laadcash}"
                                Style="{StaticResource SubtitleLabel}"
                                IsVisible="{Binding LaadcashGekoppeld}" />

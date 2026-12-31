@@ -5,7 +5,8 @@ using Wattzicht.Shared;
 namespace Wattzicht.Api.Services;
 
 /// <summary>Laadt de gegevens voor prestatiecheck, duurzaamheid en kansen van één huishouden.</summary>
-public sealed class InsightsService(AppDbContext db, SummaryService summaries, IConfiguration configuration)
+public sealed class InsightsService(
+    AppDbContext db, SummaryService summaries, IConfiguration configuration, LaadcashPromotie? laadcash = null)
 {
     public async Task<PerformanceDto> PerformanceAsync(Guid householdId, DateOnly today, CancellationToken ct)
     {
@@ -88,9 +89,21 @@ public sealed class InsightsService(AppDbContext db, SummaryService summaries, I
             hasCharger: types.Contains(DeviceType.Charger),
             isDynamic,
             rates,
-            performance);
+            performance,
+            await LaadvergoedingAsync(householdId, ct));
 
         return (performance, opportunities);
+    }
+
+    /// <summary>
+    /// Wat de laadpaal van deze klant per jaar zou opleveren. Leeg voor wie er al klant is, er niets over wil horen
+    /// of te weinig laadt; dezelfde regels als in de app van de bewoner zelf.
+    /// </summary>
+    private async Task<decimal?> LaadvergoedingAsync(Guid householdId, CancellationToken ct)
+    {
+        if (laadcash is null) return null;
+        var promo = await laadcash.VoorWoningAsync(householdId, ct);
+        return promo is { Show: true, Linked: false, EstimatedYearlyEur: > 0 } ? promo.EstimatedYearlyEur : null;
     }
 
     private Task<List<InsightDay>> LoadDaysAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct) =>

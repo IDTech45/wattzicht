@@ -137,7 +137,8 @@ betaalt valt eruit.
 Niet achter de Plus-vlag: dit geldt voor iedereen met een laadpaal. Het is ons eigen product, dus
 het mag nadrukkelijker dan een gewone aanbieding, maar niet irritant.
 
-Het bedrag is geladen kWh over het afgelopen jaar maal € 0,118, afgerond op tientallen.
+Het bedrag is geladen kWh over het afgelopen jaar maal de prijs die LaadCash zelf op zijn site noemt, na
+commissie (31-12-2026: € 0,069), afgerond op tientallen. De app haalt die prijs twee keer per dag op.
 
 | Kanaal | Wanneer |
 | --- | --- |

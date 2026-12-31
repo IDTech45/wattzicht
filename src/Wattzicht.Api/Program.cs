@@ -77,6 +77,8 @@ builder.Services.AddSingleton<CredentialProtector>();
 builder.Services.AddScoped<EntitlementService>();
 builder.Services.AddScoped<SubscriptionWriter>();
 builder.Services.AddScoped<LaadcashPromotie>();
+builder.Services.AddSingleton<LaadcashTarief>();
+builder.Services.AddScoped<LaadcashCadeau>();
 builder.Services.AddScoped<Aanbiedingen>();
 builder.Services.AddScoped<TariefBron>();
 

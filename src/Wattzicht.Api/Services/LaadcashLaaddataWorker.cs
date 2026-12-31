@@ -74,6 +74,7 @@ public sealed class LaadcashLaaddataWorker(
         foreach (var woning in woningen)
         {
             gevuld += await laaddata.HaalAsync(db, woning, ct);
+            await laaddata.HaalOpbrengstAsync(woning, ct);
         }
 
         await db.SaveChangesAsync(ct);

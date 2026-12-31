@@ -241,7 +241,7 @@ export interface DeviceSummary {
 }
 
 export type PerformanceStatus = 'unknown' | 'ok' | 'low'
-export type OpportunityKind = 'battery' | 'smartcharging' | 'inspection' | 'dynamiccontract'
+export type OpportunityKind = 'battery' | 'smartcharging' | 'inspection' | 'dynamiccontract' | 'laadcash'
 
 export interface Opportunity {
   kind: OpportunityKind

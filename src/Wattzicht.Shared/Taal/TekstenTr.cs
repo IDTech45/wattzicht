@@ -921,6 +921,14 @@ public static class TekstenTr
         ["coach.scheelt"] = "Bu yaklaşık {0} daha kazandırır.",
 
         // ---- energieadviseur ----
+        ["meer.laadcash-koppelen"] = "Zaten LaadCash müşterisi misiniz? Hesabınızı bağlayın",
+        ["meer.laadvergoeding"] = "Şarj ödemeniz, son on iki ay",
+        ["meer.laadvergoeding-bedrag"] = "Güncel ERE fiyatıyla yaklaşık € {0}, bunun € {1} kadarı ödendi.",
+        ["meer.laadvergoeding-volgt"] = "Şarj ödemenizi bu akşam LaadCash üzerinden alıyoruz.",
+        ["inzicht.totaal"] = "Hepsi bir arada, son on iki ay",
+        ["inzicht.totaal-samen"] = "{0} tasarruf ve yaklaşık {1} şarj ödemesi, bunun {2} kadarı ödendi. Evde şarj, halka açık istasyona göre tasarruf sayılır.",
+        ["inzicht.totaal-besparing"] = "Tasarruf, {0} gün üzerinden ölçüldü. Evde şarj, halka açık istasyona göre hesaba katılır.",
+        ["inzicht.totaal-mogelijk"] = "Şarj cihazınız LaadCash ile buna yılda yaklaşık {0} ekleyebilir. Diğer menüsünden ayarlayabilirsiniz.",
         ["inzicht.titel"] = "Enerji danışmanı",
         ["inzicht.openen"] = "Rapor ve karşılaştırmalar",
         ["inzicht.kaart-uitleg"] = "Aylık raporunuz, batarya hesabı, sabit mi dinamik mi",

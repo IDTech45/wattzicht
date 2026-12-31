@@ -29,6 +29,12 @@ public static class LaadcashEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem();
 
+        groep.MapPost("/koppellink", KoppelLinkAsync)
+            .RequireAuthorization(AuthPolicies.Resident)
+            .WithSummary("Een link, een kwartier geldig, om een bestaand LaadCash-account aan deze woning te hangen.")
+            .Produces<LaadcashKoppelLinkDto>()
+            .Produces(StatusCodes.Status503ServiceUnavailable);
+
         groep.MapPost("/linked", GekoppeldAsync)
             .WithSummary("LaadCash meldt dat deze woning is aangemeld. Stopt alle promotie.")
             .Produces(StatusCodes.Status204NoContent)
@@ -64,6 +70,19 @@ public static class LaadcashEndpoints
         return Results.NoContent();
     }
 
+    private static async Task<IResult> KoppelLinkAsync(
+        HttpContext http, AppDbContext db, LaadcashPromotie promotie, CancellationToken ct)
+    {
+        var homeId = http.User.GetHouseholdId()!.Value;
+        var userId = http.User.GetUserId();
+        var email = await db.Users.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefaultAsync(ct) ?? "";
+        return await promotie.KoppelLinkAsync(homeId, email, ct) is { } url
+            ? Results.Ok(new LaadcashKoppelLinkDto(url))
+            : Results.Problem(
+                title: "Koppelen met LaadCash kan op deze server nog niet.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
     /// <summary>
     /// LaadCash meldt dat een woning zich heeft aangemeld.
     ///
@@ -77,6 +96,7 @@ public static class LaadcashEndpoints
         AppDbContext db,
         IConfiguration config,
         TimeProvider clock,
+        LaadcashCadeau cadeau,
         CancellationToken ct)
     {
         var geheim = config["Laadcash:SharedSecret"];
@@ -101,8 +121,15 @@ public static class LaadcashEndpoints
             return Results.NoContent();
         }
 
-        woning.LaadcashLinkedAt ??= request.LinkedAt ?? clock.GetUtcNow();
+        if (woning.LaadcashLinkedAt is null)
+        {
+            woning.LaadcashLinkedAt = request.LinkedAt ?? clock.GetUtcNow();
+            // Leeg, zodat de eerstvolgende ronde meteen het hele jaar ophaalt in plaats van alleen de laatste week.
+            woning.LaadcashLaaddataAt = null;
+        }
+
         await db.SaveChangesAsync(ct);
+        await cadeau.GeefAsync(woning.Id, ct);
         return Results.NoContent();
     }
 

@@ -931,6 +931,14 @@ public static class TekstenNl
         ["coach.scheelt"] = "Dat scheelt ongeveer {0} extra.",
 
         // ---- energieadviseur ----
+        ["meer.laadcash-koppelen"] = "Al klant bij LaadCash? Koppel je account",
+        ["meer.laadvergoeding"] = "Je laadvergoeding, laatste twaalf maanden",
+        ["meer.laadvergoeding-bedrag"] = "Ongeveer € {0} bij de ERE-prijs van nu, waarvan € {1} al uitbetaald.",
+        ["meer.laadvergoeding-volgt"] = "Je laadvergoeding halen we vanavond op bij LaadCash.",
+        ["inzicht.totaal"] = "Alles bij elkaar, laatste twaalf maanden",
+        ["inzicht.totaal-samen"] = "{0} bespaard en ongeveer {1} laadvergoeding, waarvan {2} al uitbetaald. Thuis laden telt als besparing tegenover een openbare laadpaal.",
+        ["inzicht.totaal-besparing"] = "Bespaard, gemeten over {0} dagen. Thuis laden telt mee tegenover een openbare laadpaal.",
+        ["inzicht.totaal-mogelijk"] = "Je laadpaal kan daar via LaadCash ongeveer {0} per jaar bij doen. Dat regel je bij Meer.",
         ["inzicht.titel"] = "Energieadviseur",
         ["inzicht.openen"] = "Rapport en vergelijkingen",
         ["inzicht.kaart-uitleg"] = "Je maandrapport, een batterij doorrekenen, vast of dynamisch",

@@ -66,7 +66,8 @@ public static class InsightsCalculator
         bool hasCharger,
         bool isDynamic,
         TariffRates rates,
-        PerformanceDto performance)
+        PerformanceDto performance,
+        decimal? laadvergoedingPerJaar = null)
     {
         var list = new List<OpportunityDto>();
         var worth2027 = FeedInCalculator.SelfUseWorthPerKwh(rates, new DateOnly(2027, 1, 1));
@@ -105,6 +106,15 @@ public static class InsightsCalculator
                     $"Laadt {avgCharged:0.0} kWh per dag en levert {avgExport:0.0} kWh terug: dat kan grotendeels op eigen zon.",
                     Math.Round((decimal)shift * worth2027, 0)));
             }
+        }
+
+        if (laadvergoedingPerJaar is { } vergoeding)
+        {
+            list.Add(new OpportunityDto(
+                OpportunityKind.Laadcash,
+                "Laadvergoeding via LaadCash",
+                "Laadt thuis, maar int de vergoeding daarvoor nog niet. Er moet wel een MID-meter in de laadpaal zitten.",
+                vergoeding));
         }
 
         if (hasBattery && !isDynamic)

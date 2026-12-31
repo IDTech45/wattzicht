@@ -217,6 +217,9 @@ public sealed class ApiClient
     public Task<CoachDto> CoachAsync(CancellationToken ct = default) =>
         GetAsync<CoachDto>("/insights/coach", ct);
 
+    public Task<TotaalDto> TotaalAsync(CancellationToken ct = default) =>
+        GetAsync<TotaalDto>("/insights/total", ct);
+
     public Task<MaandrapportDto> MaandrapportAsync(int jaar, int maand, CancellationToken ct = default) =>
         GetAsync<MaandrapportDto>($"/insights/month?year={jaar}&month={maand}", ct);
 
@@ -493,6 +496,10 @@ public sealed class ApiClient
     /// <summary>Werkt naam, plaats en piekvermogen van de woning bij.</summary>
     public Task<HouseholdDto> WoningBijwerkenAsync(UpdateHouseholdRequest verzoek, CancellationToken ct = default) =>
         PutAsync<UpdateHouseholdRequest, HouseholdDto>("/household", verzoek, ct);
+
+    /// <summary>Een verse link om een bestaand LaadCash-account aan deze woning te hangen; een kwartier geldig.</summary>
+    public Task<LaadcashKoppelLinkDto> LaadcashKoppelLinkAsync(CancellationToken ct = default) =>
+        PostAsync<object, LaadcashKoppelLinkDto>("/laadcash/koppellink", new { }, authenticated: true, ct);
 
     /// <summary>Wat de app over LaadCash mag tonen voor deze woning.</summary>
     public Task<LaadcashPromoDto> LaadcashPromoAsync(CancellationToken ct = default) =>

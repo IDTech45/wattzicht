@@ -68,9 +68,9 @@ public static class LaadcashTeksten
     public const string MailJaarOnderwerp = "Wat je laadpaal dit jaar had kunnen opleveren";
 
     public static string MailJaarTekst(decimal perJaar, double kwhDitJaar) =>
-        $"Je hebt dit jaar {kwhDitJaar:0} kWh thuis geladen. Met LaadCash was dat € {perJaar:0} "
-        + "geweest.\n\nVanaf 1 januari telt het nieuwe jaar. Wat je dit jaar hebt geladen kan niet "
-        + "meer ingeboekt worden, maar vanaf de dag dat je je aanmeldt telt alles mee.";
+        $"Je hebt dit jaar {kwhDitJaar:0} kWh thuis geladen. Met LaadCash is dat ongeveer € {perJaar:0} "
+        + "waard.\n\nTeken je de machtiging vóór 31 december, dan telt alles mee wat je dit jaar hebt "
+        + "geladen. Daarna begint het te tellen vanaf 1 januari.";
 
     // ---- Kennismaking: meteen bij het koppelen van een laadpaal, nog zonder bedrag ----
     //
@@ -115,10 +115,12 @@ public static class LaadcashTeksten
 /// vijftig euro per jaar geen melding. Dan is het de moeite van een aanmelding niet waard en zou je
 /// iemand lastigvallen voor een tientje.
 /// </summary>
-public sealed class LaadcashPromotie(AppDbContext db, TimeProvider clock, IConfiguration config)
+public sealed class LaadcashPromotie(
+    AppDbContext db, TimeProvider clock, IConfiguration config, LaadcashTarief? tarief = null)
 {
     /// <summary>Wat een kilowattuur aan ERE's oplevert voor de klant, na onze commissie.</summary>
-    public const decimal EuroPerKwh = 0.118m;
+    public Task<decimal> PerKwhAsync(CancellationToken ct = default) =>
+        tarief?.PerKwhAsync(ct) ?? Task.FromResult(LaadcashTarief.TerugvalPerKwh);
 
     /// <summary>Onder dit bedrag per jaar promoten we niet actief.</summary>
     public const decimal MinimumPerJaar = 50m;
@@ -141,11 +143,33 @@ public sealed class LaadcashPromotie(AppDbContext db, TimeProvider clock, IConfi
 
     private string Basis => config["Laadcash:RegisterUrl"] ?? "https://laadcash.nl/register";
 
+    /// <summary>Een bestaand account koppelen kan alleen als beide kanten hetzelfde geheim kennen.</summary>
+    private bool KoppelenIngesteld => !string.IsNullOrWhiteSpace(config["Laadcash:SharedSecret"]);
+
+    public async Task<LaadcashPromoDto> VoorWoningAsync(Guid homeId, CancellationToken ct = default)
+    {
+        var promo = await PromoAsync(homeId, ct);
+        return promo with { KanKoppelen = !promo.Linked && KoppelenIngesteld };
+    }
+
+    /// <summary>De link waarmee iemand die al klant is zijn account hier aan hangt; <c>null</c> als dat hier niet kan.</summary>
+    public async Task<string?> KoppelLinkAsync(Guid homeId, string email, CancellationToken ct = default)
+    {
+        var geheim = config["Laadcash:SharedSecret"];
+        if (string.IsNullOrWhiteSpace(geheim)) return null;
+
+        var naam = await db.Households.IgnoreQueryFilters().Where(h => h.Id == homeId).Select(h => h.Name).FirstOrDefaultAsync(ct);
+        if (naam is null) return null;
+
+        var kaartje = LaadcashKaartje.Maak(homeId, naam, email, clock.GetUtcNow() + LaadcashKaartje.Geldig, geheim);
+        return $"{new Uri(Basis).GetLeftPart(UriPartial.Authority)}/app/wattzicht#t={kaartje}";
+    }
+
     /// <summary>
     /// Wat de app moet tonen. Eén aanroep voor de popup én de tegel: de app hoeft dan geen regels te
     /// kennen over wanneer wat mag, en die regels staan maar op één plek.
     /// </summary>
-    public async Task<LaadcashPromoDto> VoorWoningAsync(Guid homeId, CancellationToken ct = default)
+    private async Task<LaadcashPromoDto> PromoAsync(Guid homeId, CancellationToken ct)
     {
         var woning = await db.Households.IgnoreQueryFilters()
             .FirstOrDefaultAsync(h => h.Id == homeId, ct);
@@ -160,8 +184,13 @@ public sealed class LaadcashPromotie(AppDbContext db, TimeProvider clock, IConfi
             // Al klant: niets promoten, alleen laten zien wat het oplevert.
             return new LaadcashPromoDto(
                 Show: true, ShowPopup: false, EstimatedYearlyEur: 0, ChargedKwhPerYear: 0,
-                Title: "ERE-opbrengst dit jaar", Body: null, PopupTitle: null, PopupBody: null,
-                DeepLink: null, Linked: true, EarnedThisYearEur: null);
+                Title: "Je laadvergoeding, laatste twaalf maanden",
+                Body: woning.LaadcashVerwachtEur is { } v
+                    ? $"Ongeveer € {v:0} bij de ERE-prijs van nu, waarvan € {woning.LaadcashUitbetaaldEur ?? 0:0} al uitbetaald."
+                    : null,
+                PopupTitle: null, PopupBody: null,
+                DeepLink: null, Linked: true, EarnedThisYearEur: woning.LaadcashVerwachtEur,
+                PaidEur: woning.LaadcashUitbetaaldEur);
         }
 
         if (woning.LaadcashOptOut)
@@ -204,7 +233,7 @@ public sealed class LaadcashPromotie(AppDbContext db, TimeProvider clock, IConfi
                 EarnedThisYearEur: null);
         }
 
-        var perJaar = Afgerond((decimal)kwhPerJaar * EuroPerKwh);
+        var perJaar = Afgerond((decimal)kwhPerJaar * await PerKwhAsync(ct));
         if (perJaar < MinimumPerJaar)
         {
             return Niets();

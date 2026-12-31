@@ -43,6 +43,55 @@ public sealed class LaadcashLaaddata(
 
     private sealed record DagDto(DateOnly Dag, double Kwh);
 
+    private sealed record OpbrengstDto(bool? Gekoppeld, decimal VerwachtEur, decimal UitbetaaldEur);
+
+    private HttpClient Client()
+    {
+        var client = http.CreateClient(HttpClientName);
+        client.Timeout = TimeSpan.FromSeconds(20);
+        client.DefaultRequestHeaders.Remove("X-Laadcash-Secret");
+        client.DefaultRequestHeaders.Add("X-Laadcash-Secret", Geheim);
+        return client;
+    }
+
+    /// <summary>
+    /// De laadvergoeding over de laatste twaalf maanden bijwerken.
+    ///
+    /// Zegt LaadCash dat er geen klant meer aan deze woning hangt, dan heeft hij hem daar losgemaakt of zijn account
+    /// opgezegd. Dan laten we hem hier ook los en beginnen we niet opnieuw met uitnodigen: hij kent LaadCash al. De
+    /// eerste dag na het koppelen geloven we dat antwoord nog niet, want dan kan de melding net vóór zijn.
+    /// </summary>
+    public async Task HaalOpbrengstAsync(Household woning, CancellationToken ct)
+    {
+        if (!Ingesteld || woning.LaadcashLinkedAt is not { } gekoppeldSinds) return;
+
+        OpbrengstDto? uit;
+        try
+        {
+            uit = await Client().GetFromJsonAsync<OpbrengstDto>($"{Basis}/api/v1/wattzicht/opbrengst?home={woning.Id}", ct);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            // Dan blijft het bedrag van gisteren staan; dat zit dichter bij de waarheid dan niets.
+            logger.LogWarning(ex, "Laadvergoeding bij LaadCash ophalen mislukte voor woning {Id}", woning.Id);
+            return;
+        }
+
+        if (uit?.Gekoppeld is not { } gekoppeld) return;
+        if (gekoppeld)
+        {
+            woning.LaadcashVerwachtEur = uit.VerwachtEur;
+            woning.LaadcashUitbetaaldEur = uit.UitbetaaldEur;
+            return;
+        }
+
+        if (clock.GetUtcNow() - gekoppeldSinds < TimeSpan.FromDays(1)) return;
+        woning.LaadcashLinkedAt = null;
+        woning.LaadcashOptOut = true;
+        woning.LaadcashVerwachtEur = null;
+        woning.LaadcashUitbetaaldEur = null;
+    }
+
     /// <summary>
     /// Eén woning bijwerken; geeft terug hoeveel dagen er gevuld zijn.
     /// </summary>
@@ -57,13 +106,8 @@ public sealed class LaadcashLaaddata(
         List<DagDto> dagen;
         try
         {
-            var client = http.CreateClient(HttpClientName);
-            client.Timeout = TimeSpan.FromSeconds(20);
-            client.DefaultRequestHeaders.Remove("X-Laadcash-Secret");
-            client.DefaultRequestHeaders.Add("X-Laadcash-Secret", Geheim);
-
             var url = $"{Basis}/api/v1/wattzicht/laaddata?home={woning.Id}&vanaf={vanaf:yyyy-MM-dd}";
-            var antwoord = await client.GetFromJsonAsync<Antwoord>(url, ct);
+            var antwoord = await Client().GetFromJsonAsync<Antwoord>(url, ct);
             dagen = antwoord?.Dagen ?? [];
         }
         catch (Exception ex)
