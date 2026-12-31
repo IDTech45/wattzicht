@@ -7,6 +7,9 @@
              x:DataType="vm:AdviceViewModel"
              Title="{t:Ts advies.slim-sturen}">
 
+    <!-- Het raster houdt de inhoud onder de klok. Staat RefreshView bovenaan, dan schuift die er op een
+         iPhone onder en valt de titel achter de statusbalk (31-12-2026). -->
+    <Grid>
     <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
         <CollectionView ItemsSource="{Binding Tips}" SelectionMode="None">
 
@@ -160,4 +163,5 @@
             </CollectionView.Footer>
         </CollectionView>
     </RefreshView>
+    </Grid>
 </ContentPage>

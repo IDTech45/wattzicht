@@ -27,7 +27,7 @@ SCHERMEN = (
     ("02-advies.png", "//main/advice"),
     ("03-apparaten.png", "//main/devices"),
     ("04-besparing.png", "//main/savings"),
-    ("05-panelen.png", "PanelsPage"),
+    ("05-meer.png", "//main/settings"),
 )
 
 
@@ -59,11 +59,12 @@ def main() -> int:
               "WATTZICHT_REVIEW_PASSWORD als geheim; zonder inloggen blijft het bij het beginscherm.")
         return 0
 
-    for bestand, scherm in SCHERMEN:
+    for i, (bestand, scherm) in enumerate(SCHERMEN):
         try:
             start_app(scherm)
-            # Startscherm, inloggen en gegevens ophalen op een koude simulator.
-            time.sleep(40)
+            # Startscherm, inloggen en gegevens ophalen. De eerste keer logt hij ook echt in; daar was
+            # veertig seconden te kort voor.
+            time.sleep(90 if i == 0 else 40)
             schiet(bestand)
         except (subprocess.SubprocessError, OSError) as fout:
             print(f"::warning title={bestand} overgeslagen::{type(fout).__name__}")

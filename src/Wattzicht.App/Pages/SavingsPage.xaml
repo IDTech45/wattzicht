@@ -7,6 +7,9 @@
              x:DataType="vm:SavingsViewModel"
              Title="{t:Ts besparen.besparing}">
 
+    <!-- Het raster houdt de inhoud onder de klok. Staat RefreshView bovenaan, dan schuift die er op een
+         iPhone onder en valt de titel achter de statusbalk (31-12-2026). -->
+    <Grid>
     <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
         <CollectionView ItemsSource="{Binding Rows}" SelectionMode="None">
 
@@ -294,4 +297,5 @@
             </CollectionView.Footer>
         </CollectionView>
     </RefreshView>
+    </Grid>
 </ContentPage>

@@ -7,6 +7,9 @@
              x:DataType="vm:InstallateurViewModel"
              Title="{t:Ts installateur.woningen}">
 
+    <!-- Het raster houdt de inhoud onder de klok. Staat RefreshView bovenaan, dan schuift die er op een
+         iPhone onder en valt de titel achter de statusbalk (31-12-2026). -->
+    <Grid>
     <RefreshView Command="{Binding VerversenCommand}" IsRefreshing="{Binding IsRefreshing}">
         <CollectionView ItemsSource="{Binding Woningen}" SelectionMode="None">
 
@@ -57,5 +60,6 @@
 
         </CollectionView>
     </RefreshView>
+    </Grid>
 
 </ContentPage>
