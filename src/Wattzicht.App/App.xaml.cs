@@ -69,6 +69,9 @@ public partial class App : Application
         var loggedIn = false;
         try
         {
+#if DEBUG
+            await FotoStand.InloggenAsync(_auth);
+#endif
             loggedIn = await _auth.IsLoggedInAsync();
             if (loggedIn)
             {
@@ -92,6 +95,15 @@ public partial class App : Application
             await Shell.Current.GoToAsync(loggedIn
                 ? _auth.IsInstallateur ? AppShell.Routes.Installateur : AppShell.Routes.Home
                 : AppShell.Routes.Login);
+#if DEBUG
+            if (loggedIn && FotoStand.Scherm is { } scherm)
+            {
+                // Een detailscherm ligt bovenop een tabblad, dus eerst naar huis.
+                if (!scherm.StartsWith("//")) await Shell.Current.GoToAsync(AppShell.Routes.Home);
+                await Shell.Current.GoToAsync(scherm);
+                return;
+            }
+#endif
             if (loggedIn)
             {
                 // Eerst naar het scherm uit de aangetikte melding; aanmelden voor push mag daarna, op de achtergrond.
