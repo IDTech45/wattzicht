@@ -2,9 +2,7 @@
 import { RouterLink } from 'vue-router'
 import PhonePreview from '@/components/PhonePreview.vue'
 
-// Store-links zijn nog placeholders tot de apps live staan.
-const APP_STORE_URL = '#'
-const PLAY_STORE_URL = '#'
+import { APP_STORE_URL, PLAY_STORE_URL } from '@/utils/winkels'
 
 const guides = [
   {
@@ -80,6 +78,22 @@ const guides = [
     ],
   },
   {
+    brand: 'SolarEdge',
+    kind: 'Omvormer en batterij',
+    connected: true,
+    steps: [
+      'Log in op het SolarEdge-monitoringportaal en ga naar Beheer, tabblad Sitetoegang.',
+      'Maak daar een API-sleutel aan. Zie je dat tabblad niet, vraag je installateur dan om eigenaarsrechten.',
+      'Vul de sleutel in bij Apparaat toevoegen → SolarEdge.',
+    ],
+  },
+  {
+    brand: 'Easee',
+    kind: 'Laadpaal',
+    connected: true,
+    steps: ['Log in met je eigen Easee-account bij Apparaat toevoegen → Easee.', 'Je palen verschijnen in de lijst; kies de jouwe.'],
+  },
+  {
     brand: 'P1-meter',
     kind: 'Slimme meter uitlezen',
     connected: true,
@@ -108,18 +122,17 @@ const guides = [
           dat je van hen kreeg. Anders maak je zelf een account.
         </p>
         <div class="stores">
-          <a :href="APP_STORE_URL" class="store" aria-label="Download in de App Store (binnenkort)">
+          <a :href="APP_STORE_URL" class="store" target="_blank" rel="noopener" aria-label="Download Wattzicht in de App Store">
             <i class="pi pi-apple" aria-hidden="true"></i>
             <span><small>Download in de</small><b>App Store</b></span>
           </a>
-          <a :href="PLAY_STORE_URL" class="store" aria-label="Ontdek het op Google Play (binnenkort)">
+          <a :href="PLAY_STORE_URL" class="store" target="_blank" rel="noopener" aria-label="Download Wattzicht in Google Play">
             <i class="pi pi-google" aria-hidden="true"></i>
             <span><small>Ontdek het op</small><b>Google Play</b></span>
           </a>
         </div>
         <p class="top__note">
-          De apps staan nog niet in de stores. Heb je al een account van je installateur, dan kun je je
-          apparaten nu al koppelen via <RouterLink to="/koppelen">koppelen</RouterLink>.
+          Liever geen app? Je apparaten koppel je ook <RouterLink to="/koppelen">hier op de website</RouterLink>.
         </p>
       </div>
       <div class="top__phone">

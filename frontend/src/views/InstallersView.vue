@@ -82,7 +82,7 @@ const vragen = [
   {
     vraag: 'Welke merken kunnen jullie uitlezen?',
     antwoord:
-      'Nu Growatt, SolaX, Sessy en de SolaX-laadpaal. Daarna HomeWizard, SolarEdge, Enphase, Zaptec en Easee. Plaats je vooral één merk dat er nog niet bij staat, zeg dat dan bij je aanmelding: wij bouwen op volgorde van wat er echt bij klanten hangt.',
+      'Omvormers van Growatt, SolaX, SolarEdge en Enphase, de thuisbatterij van Sessy, laadpalen van Alfen, Zaptec, Peblar, Easee en SolaX, en de slimme meter via HomeWizard. Plaats je vooral één merk dat er nog niet bij staat, zeg dat dan bij je aanmelding: wij bouwen op volgorde van wat er echt bij klanten hangt.',
   },
   {
     vraag: 'Zien mijn klanten mijn naam of die van Wattzicht?',

@@ -28,7 +28,7 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Aanmelden – Wattzicht' },
   },
   {
-    // Koppelen vanaf de website. Nodig zolang de app in geen store staat: zonder deze pagina kan een
+    // Koppelen vanaf de website. Voor wie liever geen app installeert: zonder deze pagina kan een
     // bewoner zijn apparaten niet koppelen. /oauth/enphase is het terugkeeradres van Enphase en komt
     // op dezelfde pagina uit, die de code dan inwisselt.
     path: '/koppelen',

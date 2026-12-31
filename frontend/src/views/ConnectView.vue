@@ -2,7 +2,7 @@
 /**
  * Koppelen vanaf de website, voor bewoners.
  *
- * De app staat nog in geen store, dus zonder deze pagina kan niemand zijn apparaten koppelen. Hier
+ * Voor wie zijn apparaten liever op de computer koppelt dan in de app. Hier
  * logt een bewoner in met zijn eigen account en legt hij de koppeling. Enphase gaat via toestemming
  * op de Enphase-inlogpagina; Growatt en SolaX met een sleutel die de klant zelf kan opvragen.
  *

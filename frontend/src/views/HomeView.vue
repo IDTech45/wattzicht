@@ -21,9 +21,10 @@ const brands = [
   { name: 'Alfen', kind: 'Laadpaal', connected: true },
   { name: 'Zaptec', kind: 'Laadpaal', connected: true },
   { name: 'Peblar', kind: 'Laadpaal', connected: true },
+  { name: 'Easee', kind: 'Laadpaal', connected: true },
   { name: 'P1-meter', kind: 'Slimme meter uitlezen', connected: true },
   { name: 'Enphase', kind: 'Micro-omvormers', connected: true },
-  { name: 'SolarEdge', kind: 'Omvormer', connected: false },
+  { name: 'SolarEdge', kind: 'Omvormer en batterij', connected: true },
   { name: 'Deye', kind: 'Hybride omvormer', connected: false },
 ]
 
@@ -53,17 +54,17 @@ const vragen = [
   {
     vraag: 'Werkt het met mijn merk?',
     antwoord:
-      'Nu met Growatt, SolaX en Sessy, en met de SolaX-laadpaal. Daar komen HomeWizard, SolarEdge, Enphase, Zaptec en Easee bij. Staat jouw merk er nog niet bij, meld je dan wel aan: aan de lijst hierboven zien wij welke koppeling het eerst nodig is.',
+      'Omvormers van Growatt, SolaX, SolarEdge en Enphase, de thuisbatterij van Sessy, laadpalen van Alfen, Zaptec, Peblar, Easee en SolaX, en je slimme meter via een P1-dongle van HomeWizard. Staat jouw merk er niet bij? Mail ons, dan weten wij welke koppeling het eerst nodig is.',
   },
   {
     vraag: 'Moet ik er iets voor installeren?',
     antwoord:
-      'Nee. Wattzicht praat met de cloud van je merk, dus er komt geen kastje bij en er hoeft niemand langs. Wil je ook zien wat je huis uit het net haalt, dan heb je een P1-meter nodig in je meterkast; dat is een stekkertje van ongeveer dertig euro.',
+      'Nee. Wattzicht leest je apparaat uit via de cloud van je merk of via je eigen wifi, dus er komt geen kastje bij en er hoeft niemand langs. Wil je ook zien wat je huis uit het net haalt, dan heb je een P1-meter nodig in je meterkast; dat is een stekkertje van ongeveer dertig euro.',
   },
   {
     vraag: 'Wat kost het?',
     antwoord:
-      'Via je installateur niets: die betaalt voor zijn klanten. Zonder installateur is het twee euro per maand, of twintig euro per jaar. Dat laatste is twee maanden goedkoper.',
+      'Koppelen en live meekijken is gratis en blijft gratis. Daarnaast komt er Wattzicht Plus, met je volledige historie en advies over laden: € 1,99 per maand of € 19,99 per jaar. Daar betaal je alleen voor als je er zelf voor kiest.',
   },
   {
     vraag: 'Wie kan mijn gegevens zien?',
@@ -80,7 +81,7 @@ const vragen = [
 const features = [
   {
     title: 'Energiestroom nu',
-    text: 'Zon, huis, batterij en net in één beeld. Je ziet per seconde waar je stroom heen gaat, ook als je apparaten van drie verschillende merken hebt.',
+    text: 'Zon, huis, batterij en net in één beeld. Je ziet waar je stroom nu heen gaat, ook als je apparaten van drie verschillende merken hebt.',
     tone: 'sun',
     icon: 'pi-bolt',
   },
@@ -116,12 +117,11 @@ const features = [
           Welk merk je ook hebt. Zie live wat je opwekt, gebruikt en bespaart.
         </p>
         <div class="hero__cta">
-          <RouterLink to="/app" class="wz-btn wz-btn--primary">Vraag het je installateur</RouterLink>
+          <RouterLink to="/app" class="wz-btn wz-btn--primary">Download de app</RouterLink>
           <RouterLink to="/installateurs" class="wz-btn wz-btn--ghost">Voor installateurs</RouterLink>
         </div>
         <p class="hero__note">
-          Je installateur zet Wattzicht voor je klaar. Zelf proberen kan ook: download de app en koppel je omvormer in
-          twee minuten.
+          Gratis voor iPhone en Android. Heeft je installateur een code voor je, dan vul je die bij het aanmelden in.
         </p>
       </div>
       <div class="hero__art">
@@ -147,8 +147,8 @@ const features = [
         <span class="feit__uitleg">zo vaak halen we een nieuwe meting op</span>
       </div>
       <div class="feit">
-        <span class="feit__kop">€2</span>
-        <span class="feit__uitleg">per maand, of niets als je installateur je aanmeldt</span>
+        <span class="feit__kop">€ 0</span>
+        <span class="feit__uitleg">om te koppelen en live mee te kijken</span>
       </div>
     </div>
   </section>

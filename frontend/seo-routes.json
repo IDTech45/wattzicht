@@ -31,7 +31,7 @@
               "name": "Werkt het met mijn merk?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Nu met Growatt, SolaX en Sessy, en met de SolaX-laadpaal. Daar komen HomeWizard, SolarEdge, Enphase, Zaptec en Easee bij."
+                "text": "Omvormers van Growatt, SolaX, SolarEdge en Enphase, de thuisbatterij van Sessy, laadpalen van Alfen, Zaptec, Peblar, Easee en SolaX, en je slimme meter via een P1-dongle van HomeWizard."
               }
             },
             {
@@ -47,7 +47,7 @@
               "name": "Wat kost Wattzicht?",
               "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Via je installateur niets: die betaalt voor zijn klanten. Zonder installateur is het twee euro per maand, of twintig euro per jaar."
+                "text": "Koppelen en live meekijken is gratis en blijft gratis. Daarnaast komt er Wattzicht Plus, met je volledige historie en advies over laden: € 1,99 per maand of € 19,99 per jaar."
               }
             },
             {
@@ -116,7 +116,7 @@
       "name": "signup",
       "path": "/aanmelden",
       "title": "Aanmelden bij Wattzicht",
-      "description": "Maak een account voor je woning, of meld je bedrijf aan als installateur. Gratis via je installateur, of twee euro per maand."
+      "description": "Maak een account voor je woning, of meld je bedrijf aan als installateur. Koppelen en live meekijken is gratis."
     },
     {
       "name": "app",
