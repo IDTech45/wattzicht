@@ -7,7 +7,7 @@ winkel iets anders dan in de andere.
 kilowatturen: die kloppen binnen een week niet meer en je moet ze dan blijven bijwerken.
 
 **Niet beloven wat er niet is.** Alleen merken noemen waar een werkende connector voor is, en geen
-prijzen voor Plus zolang `Plus:Enabled` uit staat. Tot 1 januari 2027 is alles gratis.
+prijzen voor Plus zolang `Plus:Enabled` uit staat. Zolang Plus niet open is, is alles gratis.
 
 ## Naam en ondertitel
 
@@ -48,8 +48,8 @@ Merken die werken:
 
 Koppelen is gratis en blijft gratis.
 
-Op 1 januari 2027 stopt de salderingsregeling. Wat je teruglevert wordt dan veel minder waard, en
-het loont ineens om je eigen zon zelf te gebruiken. Wattzicht laat zien wanneer dat kan.
+Sinds 1 januari 2027 is er geen saldering meer. Wat je teruglevert is veel minder waard geworden, en
+het loont om je eigen zon zelf te gebruiken. Wattzicht laat zien wanneer dat kan.
 
 Heb je een eigen laadpaal? Dan zie je in de app ook wat je thuisladen kan opleveren via LaadCash.
 

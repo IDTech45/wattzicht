@@ -261,7 +261,7 @@ public static class TekstenEn
         ["besparen.terugleverkosten-deze-maand"] = "Feed-in charges this month: {0}",
         ["besparen.vul-terugleverkosten-in"] = "Fill in your feed-in charges under Settings to see what feeding back costs you.",
         ["besparen.per-jaar-over-kwh"] = "Around {0} a year over {1} kWh{2}",
-        ["besparen.vanaf-2027"] = "From 2027 every kWh you use yourself saves you {0} cents. At your current feed-in that is around {1} a year.",
+        ["besparen.vanaf-2027"] = "Without net metering, every kWh you use yourself saves you {0} cents. At your current feed-in that is around {1} a year.",
         ["advies.vul-kilowattuur-in"] = "Enter how many kilowatt-hours it needs, for example 20.",
         ["advies.past-niet-helemaal"] = "It does not quite fit in that time. This is the best that does fit.",
         ["advies.extra-als-je-de-tips-volgt"] = "extra if you follow the tips below",

@@ -118,7 +118,7 @@ public sealed class EntitlementService(AppDbContext db, TimeProvider clock, ICon
             // Bewust wél de bron en einddatum teruggeven: het scherm kan dan al laten zien wat er
             // klaarstaat, en wij zien bij een vraag van een klant dat de administratie klopt.
             return new EntitlementDto(false, rij.Source, rij.EndsAt,
-                "Plus gaat op 1 januari 2027 open; tot die tijd is alles gratis.");
+                "Plus is nog niet open; tot die tijd is alles gratis.");
         }
 
         return new EntitlementDto(true, rij.Source, rij.EndsAt, Uitleg(rij, now));

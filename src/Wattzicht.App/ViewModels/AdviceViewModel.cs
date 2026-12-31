@@ -374,7 +374,9 @@ public partial class AdviceViewModel : BaseViewModel
             ? "advies.extra-als-je-de-tips-volgt"
             : advice.IsDynamic
                 ? "advies.weinig-te-verschuiven"
-                : "advies.vast-contract-pas-vanaf-2027");
+                : DateTime.Today.Year < 2027
+                    ? "advies.vast-contract-pas-vanaf-2027"
+                    : "advies.weinig-te-verschuiven");
 
         HasPrices = advice.Cheapest is not null;
         CheapestText = advice.Cheapest is null ? string.Empty

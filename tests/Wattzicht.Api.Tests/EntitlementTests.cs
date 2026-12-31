@@ -224,7 +224,7 @@ public sealed class EntitlementTests
         // Wel de bron teruggeven: het scherm kan dan tonen wat er klaarstaat, en wij zien bij een
         // vraag van een klant dat de administratie klopt.
         Assert.Equal(SubscriptionSource.Apple, antwoord.Source);
-        Assert.Contains("1 januari 2027", antwoord.Reason);
+        Assert.Contains("nog niet open", antwoord.Reason);
     }
 
     [Fact]

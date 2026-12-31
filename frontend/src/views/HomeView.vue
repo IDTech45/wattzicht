@@ -208,9 +208,9 @@ const features = [
   <section class="wz-section after" id="na-2027">
     <div class="wz-wrap after__grid">
       <div>
-        <h2>Na 2027 telt elke kilowattuur die je zelf gebruikt</h2>
+        <h2>Zonder saldering telt elke kilowattuur die je zelf gebruikt</h2>
         <p class="wz-lead">
-          Op 1 januari 2027 stopt de salderingsregeling. Stroom die je teruglevert aan het net levert dan nog maar een
+          Per 1 januari 2027 vervalt de salderingsregeling. Stroom die je teruglevert aan het net levert nog maar een
           paar cent op, terwijl je voor stroom die je afneemt het volle tarief betaalt.
         </p>
       </div>

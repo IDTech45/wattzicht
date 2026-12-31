@@ -269,7 +269,7 @@ public static class TekstenNl
         ["besparen.terugleverkosten-deze-maand"] = "Terugleverkosten deze maand: {0}",
         ["besparen.vul-terugleverkosten-in"] = "Vul je terugleverkosten in bij Instellingen om te zien wat terugleveren je kost.",
         ["besparen.per-jaar-over-kwh"] = "Per jaar ± {0} over {1} kWh{2}",
-        ["besparen.vanaf-2027"] = "Vanaf 2027 scheelt elke kWh die je zelf gebruikt {0} cent. Bij je huidige teruglevering is dat ± {1} per jaar.",
+        ["besparen.vanaf-2027"] = "Zonder saldering scheelt elke kWh die je zelf gebruikt {0} cent. Bij je huidige teruglevering is dat ± {1} per jaar.",
         ["advies.vul-kilowattuur-in"] = "Vul in hoeveel kilowattuur erin moet, bijvoorbeeld 20.",
         ["advies.past-niet-helemaal"] = "In die tijd past het niet helemaal. Dit is het beste dat erin past.",
         ["advies.extra-als-je-de-tips-volgt"] = "extra als je de tips hieronder volgt",

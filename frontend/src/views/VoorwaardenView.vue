@@ -32,7 +32,8 @@
       <h2>4. Gratis en Plus</h2>
       <p>
         Koppelen en je verbruik bekijken is gratis en blijft gratis. Daarnaast komt er een betaalde versie, Wattzicht
-        Plus, die opengaat op 1 januari 2027. Tot die datum is alles gratis en wordt er niets afgeschreven.
+        Plus. Zolang die niet open is, is alles gratis en wordt er niets afgeschreven. Je hoort het van tevoren als Plus
+        opengaat, en je betaalt alleen als je er zelf voor kiest.
       </p>
       <p>
         Plus kost € 1,99 per maand of € 19,99 per jaar, inclusief btw. Eén Plus geldt voor de hele woning, met

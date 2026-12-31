@@ -45,7 +45,7 @@ const aantalKlanten = ref<string>('')
 
 const heeftFouten = computed(() => Object.keys(fouten.value).length > 0 || !!algemeneFout.value)
 
-/** De prijzen van Plus, zoals in de stores (docs/VERDIENMODEL.md). Plus gaat open op 1 januari 2027; tot dan is alles gratis. */
+/** De prijzen van Plus, zoals in de stores (docs/VERDIENMODEL.md). Zolang Plus niet open is, is alles gratis. */
 const PRIJS_MAAND = '1,99'
 const PRIJS_JAAR = '19,99'
 
@@ -174,7 +174,7 @@ async function alIngelogd() {
             <span class="keuze__uitleg">
               Je ziet live wat je opwekt, gebruikt en bespaart. Welk merk je ook hebt.
             </span>
-            <span class="keuze__prijs">Gratis tot 1 januari 2027, daarna via je installateur of € {{ PRIJS_MAAND }} per maand</span>
+            <span class="keuze__prijs">Nu gratis. Straks via je installateur of € {{ PRIJS_MAAND }} per maand voor Plus</span>
           </button>
 
           <button type="button" class="keuze__kaart" @click="kies('installateur')">
@@ -288,7 +288,7 @@ async function alIngelogd() {
           <h2>Wat je betaalt</h2>
           <fieldset class="plannen">
             <legend class="veld__hint">
-              Tot 1 januari 2027 is alles gratis en wordt er niets afgeschreven. We leggen alleen vast wat je daarna kiest.
+              Alles is nu gratis en er wordt niets afgeschreven. We leggen alleen vast wat je kiest zodra Plus opengaat, en dat hoor je van tevoren.
             </legend>
 
             <label class="plan" :class="{ 'plan--aan': plan === 'installer' }">

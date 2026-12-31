@@ -266,7 +266,7 @@ public static class TekstenTr
         ["besparen.terugleverkosten-deze-maand"] = "Bu ayın şebekeye verme maliyeti: {0}",
         ["besparen.vul-terugleverkosten-in"] = "Şebekeye vermenin size ne kadara geldiğini görmek için Ayarlar bölümünde maliyetinizi girin.",
         ["besparen.per-jaar-over-kwh"] = "Yılda yaklaşık {0}, {1} kWh üzerinden{2}",
-        ["besparen.vanaf-2027"] = "2027'den itibaren kendiniz kullandığınız her kWh {0} kuruş kazandırır. Şu anki şebekeye verme miktarınızda bu yılda yaklaşık {1} eder.",
+        ["besparen.vanaf-2027"] = "Mahsuplaşma olmadan, kendiniz kullandığınız her kWh {0} kuruş kazandırır. Şu anki şebekeye verme miktarınızda bu yılda yaklaşık {1} eder.",
         ["advies.vul-kilowattuur-in"] = "Kaç kilovatsaat gerektiğini girin, örneğin 20.",
         ["advies.past-niet-helemaal"] = "Bu süreye tam sığmıyor. Sığan en iyi seçenek bu.",
         ["advies.extra-als-je-de-tips-volgt"] = "aşağıdaki önerileri uygularsanız ek olarak",
