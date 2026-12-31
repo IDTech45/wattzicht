@@ -135,6 +135,8 @@ jobs:
           # Bij een tag is er geen keuzemenu, dan is intern het veilige standaardkanaal.
           track: ${{ github.event.inputs.track || 'internal' }}
           status: ${{ github.event.inputs.status || 'completed' }}
+          # Wat er nieuw is, per taal. De bestanden moeten exact whatsnew-<taalcode> heten, anders slaat Play ze over.
+          whatsNewDirectory: distributie/whatsnew
 
       - name: Wat er nog mist
         if: env.HEEFT_PLAY != 'true'

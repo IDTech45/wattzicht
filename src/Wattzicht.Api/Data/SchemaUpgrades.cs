@@ -291,6 +291,9 @@ public static class SchemaUpgrades
         """ALTER TABLE devices ADD COLUMN IF NOT EXISTS "SlimLadenOverslaanTot" timestamp with time zone NULL""",
         """ALTER TABLE devices ADD COLUMN IF NOT EXISTS "SlimLadenMelding" text NULL""",
 
+        // Valse meldingen "wekt overdag niets op" van na zonsondergang (31-12-2026); zie AlertService.MinimaleZonshoogte.
+        """UPDATE alerts SET "ResolvedAt" = now() WHERE "Type" = 1 AND "ResolvedAt" IS NULL AND "Since" BETWEEN '2026-12-31 14:30+00' AND '2026-12-31 15:00+00'""",
+
         // De laadvergoeding van LaadCash naast de besparing (31-12-2026).
         """ALTER TABLE households ADD COLUMN IF NOT EXISTS "LaadcashVerwachtEur" numeric(12,2) NULL""",
         """ALTER TABLE households ADD COLUMN IF NOT EXISTS "LaadcashUitbetaaldEur" numeric(12,2) NULL""",

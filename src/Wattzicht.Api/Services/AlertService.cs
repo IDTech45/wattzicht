@@ -8,7 +8,7 @@ namespace Wattzicht.Api.Services;
 /// Storingsdetectie. Regels v0.1:
 /// <list type="bullet">
 /// <item><b>NoData</b>: langer dan 30 minuten geen meting van het apparaat.</item>
-/// <item><b>ZeroProduction</b>: omvormer meldt 0 W zon tussen 10:00 en 16:00 Nederlandse tijd.</item>
+/// <item><b>ZeroProduction</b>: omvormer meldt 0 W zon tussen 10:00 en 16:00 Nederlandse tijd, met de zon hoog genoeg.</item>
 /// <item><b>Offline</b>: de connector kan het apparaat niet bereiken of krijgt een fout terug.</item>
 /// </list>
 /// Meldingen worden automatisch gesloten zodra de oorzaak weg is. Wijzigingen worden niet opgeslagen;
@@ -24,6 +24,23 @@ public sealed class AlertService(AppDbContext db, TimeProvider clock, ILogger<Al
     public static readonly TimeSpan NoDataThreshold = TimeSpan.FromMinutes(30);
     public const int ProductionWindowStartHour = 10;
     public const int ProductionWindowEndHour = 16;
+
+    /// <summary>
+    /// Onder deze hoogte (in graden) is 0 watt geen storing. Eind december staat de zon om kwart voor vier nog geen vijf
+    /// graden boven de horizon; toen kreeg elke woning daar iedere middag een melding over.
+    /// </summary>
+    public const double MinimaleZonshoogte = 8;
+
+    /// <summary>De hoogte van de zon midden in Nederland, op een halve graad nauwkeurig; dat is hier genoeg.</summary>
+    public static double Zonshoogte(DateTimeOffset moment)
+    {
+        const double breedte = 52.2 * Math.PI / 180, lengte = 5.3;
+        var utc = moment.UtcDateTime;
+        var declinatie = 23.44 * Math.PI / 180 * Math.Sin(2 * Math.PI * (284 + utc.DayOfYear) / 365);
+        var uurhoek = (utc.TimeOfDay.TotalHours + lengte / 15 - 12) * 15 * Math.PI / 180;
+        return Math.Asin(Math.Sin(breedte) * Math.Sin(declinatie)
+                         + Math.Cos(breedte) * Math.Cos(declinatie) * Math.Cos(uurhoek)) * 180 / Math.PI;
+    }
 
     /// <summary>
     /// Vanaf wanneer stilte een storing is, gegeven hoe vaak dit merk überhaupt uitgelezen mag worden.
@@ -68,7 +85,8 @@ public sealed class AlertService(AppDbContext db, TimeProvider clock, ILogger<Al
         }
 
         var hour = DutchTime.LocalHour(reading.Timestamp);
-        var inWindow = hour >= ProductionWindowStartHour && hour < ProductionWindowEndHour;
+        var inWindow = hour >= ProductionWindowStartHour && hour < ProductionWindowEndHour
+                       && Zonshoogte(reading.Timestamp) >= MinimaleZonshoogte;
 
         if (inWindow && reading.PvPowerW <= 0)
         {
