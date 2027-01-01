@@ -38,6 +38,10 @@ Wat je ziet:
 • Wat het je oplevert, in euro's
 • Een melding als je omvormer eruit ligt of minder levert dan verwacht
 • Je laadsessies, als je een laadpaal hebt
+• Een voorstel voor morgen, op basis van de zon op jouw dak
+• Wat een thuisbatterij of een dynamisch contract bij jouw verbruik zou doen
+
+Slim laden: zet het aan en je laadpaal wacht zelf op eigen zon of op goedkope uren.
 
 Merken die werken:
 
@@ -51,7 +55,7 @@ Koppelen is gratis en blijft gratis.
 Sinds 1 januari 2027 is er geen saldering meer. Wat je teruglevert is veel minder waard geworden, en
 het loont om je eigen zon zelf te gebruiken. Wattzicht laat zien wanneer dat kan.
 
-Heb je een eigen laadpaal? Dan zie je in de app ook wat je thuisladen kan opleveren via LaadCash.
+Heb je een eigen laadpaal? Dan zie je in de app ook wat je thuisladen kan opleveren via LaadCash. Ben je daar al klant, dan koppel je je account.
 
 Wattzicht is een product van DoganTech B.V.
 
