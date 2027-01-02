@@ -95,9 +95,9 @@ const vragen = [
       'Alleen als die klant dat aanzet. Hij ziet in zijn app wanneer jij hebt meegekeken, en kan die toestemming op elk moment weer intrekken. Zonder toestemming staat hij niet in jouw portal.',
   },
   {
-    vraag: 'Wat kost het na de eerste vijftig klanten?',
+    vraag: 'Blijft het gratis?',
     antwoord:
-      'Dat spreken we met je af voordat er iets verandert. We bellen je ruim van tevoren; je krijgt geen factuur die je niet aan zag komen.',
+      'Zolang de testfase loopt betaal je niets, hoeveel klanten je ook hebt. Gaat er daarna iets kosten, dan hoor je dat ruim van tevoren en kies je zelf of je doorgaat.',
   },
 ]
 </script>
@@ -114,8 +114,8 @@ const vragen = [
           draait en waar je kunt helpen.
         </p>
         <div class="top__cta">
-          <a href="#demo" class="wz-btn wz-btn--primary">Plan een demo</a>
-          <RouterLink to="/portal/login" class="wz-btn wz-btn--ghost">Ik heb al een account</RouterLink>
+          <RouterLink to="/aanmelden" class="wz-btn wz-btn--primary">Meld je bedrijf gratis aan</RouterLink>
+          <a href="#demo" class="wz-btn wz-btn--ghost">Plan een demo</a>
         </div>
       </div>
       <div class="top__phone">
@@ -171,18 +171,17 @@ const vragen = [
       <div class="price__copy">
         <h2>Wat het kost</h2>
         <p class="wz-lead">
-          Je begint zonder risico. Pas als het werkt voor je klanten en voor jou, ga je betalen.
+          We zitten in de testfase. In ruil horen we graag wat er beter kan.
         </p>
       </div>
       <div class="price__card wz-panel">
         <div class="price__line">
           <span class="price__big">Gratis</span>
-          <span>voor je eerste 50 klanten</span>
+          <span>tijdens de testfase, voor al je klanten</span>
         </div>
         <div class="price__rule"></div>
         <p class="price__after">
-          Daarna <b>€2 per actieve klant per maand</b>, of <b>€99 eenmalig</b> per klant via je eigen offerte. Een
-          klant telt als actief zodra er een apparaat gekoppeld is.
+          Je zit nergens aan vast. Verandert er later iets aan de prijs, dan hoor je dat ruim van tevoren.
         </p>
         <ul class="price__list">
           <li>Onbeperkt installaties in het portal</li>
@@ -518,7 +517,6 @@ const vragen = [
     grid-template-columns: 1fr;
   }
   .top__phone {
-    order: -1;
   }
 }
 </style>

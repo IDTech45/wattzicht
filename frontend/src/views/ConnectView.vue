@@ -16,19 +16,14 @@ import {
   enphaseCallback,
   getEnphaseAuthorizeUrl,
   getMyDevices,
-  login as apiLogin,
-  register as apiRegister,
   type DeviceSummary,
 } from '@/api/client'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
+const auth = useAuthStore()
 
-const TOKEN_KEY = 'wz.token'
-
-const token = ref<string | null>(leesToken())
-const email = ref('')
-const wachtwoord = ref('')
 const bezig = ref(false)
 const fout = ref<string | null>(null)
 const gelukt = ref<string | null>(null)
@@ -36,11 +31,6 @@ const apparaten = ref<DeviceSummary[]>([])
 
 /** Het merk dat de klant gekozen heeft, of null zolang hij nog kiest. */
 const merk = ref<'Enphase' | 'Growatt' | 'Solax' | 'Sessy' | 'Zaptec' | null>(null)
-
-/** Inloggen of een nieuw account maken. Zonder dit tweede kan niemand hier beginnen. */
-const nieuwAccount = ref(false)
-const huishoudnaam = ref('')
-const installateurscode = ref('')
 
 const growattToken = ref('')
 const sessyIp = ref('')
@@ -51,7 +41,7 @@ const zaptecWachtwoord = ref('')
 const solaxToken = ref('')
 const solaxSerienummer = ref('')
 
-const ingelogd = computed(() => !!token.value)
+const ingelogd = computed(() => auth.isLoggedIn)
 
 /**
  * Komt dit bezoek uit de app?
@@ -61,7 +51,8 @@ const ingelogd = computed(() => !!token.value)
  * Een inlogformulier eronder is op dat moment een vraag te veel, en voor wie met Google inlogt zelfs
  * een onmogelijke: dat formulier kent alleen een wachtwoord.
  */
-const uitDeApp = computed(() => typeof route.query.state === 'string' && !!route.query.state)
+// Eén keer bepaald: bij het afronden verdwijnt het kaartje uit de adresbalk, en dan hoort dit scherm te blijven staan.
+const uitDeApp = ref(typeof route.query.state === 'string' && !!route.query.state)
 const klaarVoorApp = ref(false)
 
 /** Het tabblad sluiten als de browser dat toestaat; anders blijft de melding gewoon staan. */
@@ -69,87 +60,21 @@ function sluitVenster() {
   window.close()
 }
 
-function leesToken(): string | null {
-  try {
-    return localStorage.getItem(TOKEN_KEY)
-  } catch {
-    return null
-  }
-}
-
-function bewaarToken(waarde: string | null) {
-  try {
-    if (waarde === null) localStorage.removeItem(TOKEN_KEY)
-    else localStorage.setItem(TOKEN_KEY, waarde)
-  } catch {
-    /* privémodus: dan werkt het alleen deze sessie */
-  }
-}
-
 /** Het terugkeeradres dat Enphase moet gebruiken. Exact dit adres staat in de Enphase-app. */
 function terugkeeradres(): string {
   return `${window.location.origin}/oauth/enphase`
-}
-
-async function inloggen() {
-  fout.value = null
-  bezig.value = true
-  try {
-    const res = await apiLogin({ email: email.value.trim(), password: wachtwoord.value })
-    token.value = res.token
-    bewaarToken(res.token)
-    wachtwoord.value = ''
-    await apparatenOphalen()
-  } catch (e) {
-    fout.value = e instanceof ApiError && e.status === 401
-      ? 'Dit e-mailadres en wachtwoord horen niet bij elkaar.'
-      : melding(e)
-  } finally {
-    bezig.value = false
-  }
-}
-
-async function aanmelden() {
-  fout.value = null
-  bezig.value = true
-  try {
-    const res = await apiRegister({
-      email: email.value.trim(),
-      password: wachtwoord.value,
-      householdName: huishoudnaam.value.trim(),
-      installerSlug: installateurscode.value.trim() || undefined,
-    })
-    token.value = res.token
-    bewaarToken(res.token)
-    wachtwoord.value = ''
-    await apparatenOphalen()
-  } catch (e) {
-    fout.value = e instanceof ApiError && e.status === 409
-      ? 'Er bestaat al een account met dit e-mailadres. Log in in plaats van aanmelden.'
-      : melding(e)
-  } finally {
-    bezig.value = false
-  }
-}
-
-function uitloggen() {
-  token.value = null
-  bewaarToken(null)
-  apparaten.value = []
-  merk.value = null
 }
 
 async function apparatenOphalen() {
   try {
     apparaten.value = await getMyDevices()
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) { uitloggen(); return }
+    if (e instanceof ApiError && e.status === 401) return // App.vue stuurt naar inloggen
     // 403 betekent hier niet "storing" maar "dit account hoort bij geen woning": een installateur of
     // beheerder die hier binnenloopt heeft geen huishouden in zijn token. Tot 04-11-2026 stond er dan
     // kaal "Forbidden" op het scherm, en daar kan niemand iets mee.
     if (e instanceof ApiError && e.status === 403) {
-      fout.value = 'Dit account hoort niet bij een woning. Log in met het account van de bewoner, '
-        + 'of maak hieronder een nieuw account aan.'
+      fout.value = 'Dit account hoort niet bij een woning. Log in met het account van de bewoner.'
       return
     }
     fout.value = 'We konden je apparaten even niet ophalen. Probeer het zo nog eens.'
@@ -349,7 +274,7 @@ onMounted(async () => {
     }
 
     if (!ingelogd.value) {
-      fout.value = 'Log eerst in, dan kun je de koppeling met Enphase afronden.'
+      await router.replace({ name: 'inloggen', query: { redirect: route.fullPath } })
       return
     }
     await enphaseAfronden(code)
@@ -362,12 +287,8 @@ onMounted(async () => {
     <div class="wz-wrap koppel">
       <h1>Apparaten koppelen</h1>
 
-      <p v-if="!ingelogd && !uitDeApp" class="wz-lead">
-        {{
-          nieuwAccount
-            ? 'Maak een account aan voor je woning. Daarna koppel je je omvormer, batterij of laadpaal.'
-            : 'Log in met het account dat je van je installateur kreeg. Daarna koppel je je omvormer, batterij of laadpaal.'
-        }}
+      <p v-if="ingelogd && !uitDeApp" class="wz-lead">
+        Kies je merk. Je doet dit één keer; daarna lezen we je gegevens vanzelf uit.
       </p>
 
       <p v-if="fout" class="melding melding--fout">{{ fout }}</p>
@@ -380,47 +301,8 @@ onMounted(async () => {
         Terug naar de app
       </button>
 
-      <!-- Inloggen of aanmelden -->
-      <form
-        v-if="!ingelogd && !uitDeApp"
-        class="wz-panel kaart"
-        @submit.prevent="nieuwAccount ? aanmelden() : inloggen()"
-      >
-        <label for="k-email">E-mailadres</label>
-        <input id="k-email" v-model="email" type="email" autocomplete="username" required />
-
-        <label for="k-wachtwoord">Wachtwoord</label>
-        <input
-          id="k-wachtwoord"
-          v-model="wachtwoord"
-          type="password"
-          :autocomplete="nieuwAccount ? 'new-password' : 'current-password'"
-          :minlength="nieuwAccount ? 8 : undefined"
-          required
-        />
-        <p v-if="nieuwAccount" class="hint">Minimaal acht tekens.</p>
-
-        <template v-if="nieuwAccount">
-          <label for="k-huis">Naam van je woning</label>
-          <input id="k-huis" v-model="huishoudnaam" placeholder="Bijvoorbeeld: Thuis" required />
-
-          <label for="k-code">Code van je installateur <span class="hint">(mag leeg)</span></label>
-          <input id="k-code" v-model="installateurscode" />
-        </template>
-
-        <button class="wz-btn wz-btn--primary" type="submit" :disabled="bezig">
-          {{ bezig ? 'Bezig…' : nieuwAccount ? 'Account aanmaken' : 'Inloggen' }}
-        </button>
-
-        <p class="wissel">
-          <button type="button" class="link" @click="nieuwAccount = !nieuwAccount; fout = null">
-            {{ nieuwAccount ? 'Ik heb al een account' : 'Ik heb nog geen account' }}
-          </button>
-        </p>
-      </form>
-
       <!-- Gekoppeld -->
-      <template v-else>
+      <template v-if="ingelogd && !uitDeApp">
         <section v-if="apparaten.length" class="wz-panel kaart">
           <h2>Wat er nu gekoppeld is</h2>
           <ul class="lijst">
@@ -566,9 +448,7 @@ onMounted(async () => {
           </form>
         </section>
 
-        <p class="uitloggen">
-          <button type="button" class="link" @click="uitloggen">Uitloggen</button>
-        </p>
+        <p class="terug"><RouterLink to="/mijn">Naar mijn woning</RouterLink></p>
       </template>
     </div>
   </main>
@@ -698,23 +578,8 @@ input {
   opacity: 0.75;
 }
 
-.uitloggen,
-.wissel {
-  margin-top: 1.5rem;
-}
-
-.wissel {
-  margin-bottom: 0;
-}
-
-.link {
-  background: none;
-  border: 0;
-  padding: 0;
+.terug a {
   color: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-  opacity: 0.8;
+  font-weight: 600;
 }
 </style>

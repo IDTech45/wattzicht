@@ -66,7 +66,7 @@
       "name": "installers",
       "path": "/installateurs",
       "title": "Wattzicht voor installateurs — jouw klanten in één scherm",
-      "description": "Geef je klanten een app die met al hun merken werkt, en zie zelf in één scherm welke installatie aandacht nodig heeft. Gratis voor je eerste vijftig klanten.",
+      "description": "Geef je klanten een app die met al hun merken werkt, en zie zelf in één scherm welke installatie aandacht nodig heeft. Gratis tijdens de testfase.",
       "jsonLd": [
         {
           "@context": "https://schema.org",
@@ -134,7 +134,7 @@
       "name": "voorwaarden",
       "path": "/voorwaarden",
       "title": "Algemene voorwaarden — Wattzicht",
-      "description": "De voorwaarden van Wattzicht in gewone taal: wat de app doet, wat Plus kost, hoe je opzegt en waar de cijfers vandaan komen."
+      "description": "De voorwaarden van Wattzicht in gewone taal: wat de app doet, hoe Plus werkt, hoe je opzegt en waar de cijfers vandaan komen."
     },
     {
       "name": "account-verwijderen",

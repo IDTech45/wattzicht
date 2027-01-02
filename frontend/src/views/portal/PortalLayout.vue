@@ -7,7 +7,7 @@ const router = useRouter()
 
 function logout() {
   auth.logout()
-  router.replace({ name: 'portal-login' })
+  router.replace({ name: 'inloggen' })
 }
 </script>
 

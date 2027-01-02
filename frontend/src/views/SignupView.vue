@@ -13,18 +13,16 @@
  */
 import { computed, nextTick, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ApiError, login as apiLogin, register, registerInstaller } from '@/api/client'
+import { ApiError, register, registerInstaller } from '@/api/client'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
-
-const TOKEN_KEY = 'wz.token'
-const ROLE_KEY = 'wz.role'
+const auth = useAuthStore()
 
 type Rol = 'bewoner' | 'installateur'
 const rol = ref<Rol | null>(null)
 
 const bezig = ref(false)
-const gelukt = ref<string | null>(null)
 const fouten = ref<Record<string, string>>({})
 const algemeneFout = ref<string | null>(null)
 const samenvatting = ref<HTMLElement | null>(null)
@@ -34,7 +32,6 @@ const email = ref('')
 const wachtwoord = ref('')
 const woningnaam = ref('')
 const installateurscode = ref('')
-const plan = ref<'installer' | 'monthly' | 'yearly'>('installer')
 
 // Installateur
 const bedrijf = ref('')
@@ -45,23 +42,10 @@ const aantalKlanten = ref<string>('')
 
 const heeftFouten = computed(() => Object.keys(fouten.value).length > 0 || !!algemeneFout.value)
 
-/** De prijzen van Plus, zoals in de stores (docs/VERDIENMODEL.md). Zolang Plus niet open is, is alles gratis. */
-const PRIJS_MAAND = '1,99'
-const PRIJS_JAAR = '19,99'
-
 function kies(nieuweRol: Rol) {
   rol.value = nieuweRol
   fouten.value = {}
   algemeneFout.value = null
-}
-
-function bewaar(token: string, role: string | null) {
-  try {
-    localStorage.setItem(TOKEN_KEY, token)
-    if (role) localStorage.setItem(ROLE_KEY, role)
-  } catch {
-    /* privémodus: dan werkt het alleen deze sessie */
-  }
 }
 
 /** Zet de focus op de samenvatting, zodat ook zonder muis duidelijk is wat er mis is. */
@@ -94,18 +78,15 @@ function verwerkFout(e: unknown) {
 
 async function meldBewonerAan() {
   bezig.value = true
-  gelukt.value = null
   try {
     const res = await register({
       email: email.value.trim(),
       password: wachtwoord.value,
       householdName: woningnaam.value.trim(),
       installerSlug: installateurscode.value.trim() || undefined,
-      plan: plan.value,
     })
-    bewaar(res.token, res.role ?? 'Resident')
-    gelukt.value = 'Je account staat klaar. Koppel nu je eerste apparaat.'
-    await router.push('/koppelen')
+    auth.zetSessie({ ...res, role: res.role ?? 'Resident' })
+    await router.push('/mijn')
   } catch (e) {
     verwerkFout(e)
     await meldFouten()
@@ -116,7 +97,6 @@ async function meldBewonerAan() {
 
 async function meldInstallateurAan() {
   bezig.value = true
-  gelukt.value = null
   try {
     const aantal = aantalKlanten.value.trim()
     const res = await registerInstaller({
@@ -128,25 +108,8 @@ async function meldInstallateurAan() {
       city: plaats.value.trim() || undefined,
       customerCount: aantal ? Number(aantal) : undefined,
     })
-    bewaar(res.token, res.role ?? 'Installer')
-    gelukt.value =
-      'Je bedrijf staat erin. Je kunt nu inloggen en je logo en kleuren invullen; wij bekijken je aanmelding en zetten je code daarna open.'
+    auth.zetSessie({ ...res, role: res.role ?? 'Installer' })
     await router.push('/portal')
-  } catch (e) {
-    verwerkFout(e)
-    await meldFouten()
-  } finally {
-    bezig.value = false
-  }
-}
-
-async function alIngelogd() {
-  // Iemand die zich vergist en al een account heeft: direct inloggen met wat hij net typte.
-  bezig.value = true
-  try {
-    const res = await apiLogin({ email: email.value.trim(), password: wachtwoord.value })
-    bewaar(res.token, res.role ?? null)
-    await router.push(res.role === 'Resident' ? '/koppelen' : '/portal')
   } catch (e) {
     verwerkFout(e)
     await meldFouten()
@@ -174,7 +137,7 @@ async function alIngelogd() {
             <span class="keuze__uitleg">
               Je ziet live wat je opwekt, gebruikt en bespaart. Welk merk je ook hebt.
             </span>
-            <span class="keuze__prijs">Nu gratis. Straks via je installateur of € {{ PRIJS_MAAND }} per maand voor Plus</span>
+            <span class="keuze__prijs">Gratis</span>
           </button>
 
           <button type="button" class="keuze__kaart" @click="kies('installateur')">
@@ -183,13 +146,13 @@ async function alIngelogd() {
               Je klanten krijgen de app met jouw logo, en jij ziet in één scherm welke installatie
               aandacht nodig heeft.
             </span>
-            <span class="keuze__prijs">Gratis voor je eerste vijftig klanten</span>
+            <span class="keuze__prijs">Gratis tijdens de testfase</span>
           </button>
         </div>
 
         <p class="admin__hint">
           Heb je al een account?
-          <RouterLink to="/koppelen">Inloggen</RouterLink>.
+          <RouterLink to="/inloggen">Inloggen</RouterLink>.
         </p>
       </template>
 
@@ -213,8 +176,6 @@ async function alIngelogd() {
             </li>
           </ul>
         </div>
-
-        <p v-if="gelukt" class="melding melding--goed" role="status">{{ gelukt }}</p>
 
         <!-- Bewoner -->
         <form
@@ -285,43 +246,13 @@ async function alIngelogd() {
             </p>
           </div>
 
-          <h2>Wat je betaalt</h2>
-          <fieldset class="plannen">
-            <legend class="veld__hint">
-              Alles is nu gratis en er wordt niets afgeschreven. We leggen alleen vast wat je kiest zodra Plus opengaat, en dat hoor je van tevoren.
-            </legend>
-
-            <label class="plan" :class="{ 'plan--aan': plan === 'installer' }">
-              <input v-model="plan" type="radio" value="installer" name="plan" />
-              <span class="plan__kop">Via mijn installateur</span>
-              <span class="plan__prijs">€ 0</span>
-              <span class="plan__uitleg">Je installateur betaalt. Kies dit als je een code hebt.</span>
-            </label>
-
-            <label class="plan" :class="{ 'plan--aan': plan === 'monthly' }">
-              <input v-model="plan" type="radio" value="monthly" name="plan" />
-              <span class="plan__kop">Per maand</span>
-              <span class="plan__prijs">€ {{ PRIJS_MAAND }}<small> / maand</small></span>
-              <span class="plan__uitleg">Maandelijks opzegbaar.</span>
-            </label>
-
-            <label class="plan" :class="{ 'plan--aan': plan === 'yearly' }">
-              <input v-model="plan" type="radio" value="yearly" name="plan" />
-              <span class="plan__kop">Per jaar</span>
-              <span class="plan__prijs">€ {{ PRIJS_JAAR }}<small> / jaar</small></span>
-              <span class="plan__uitleg">
-                Bijna twee maanden goedkoper dan twaalf keer € {{ PRIJS_MAAND }}.
-              </span>
-            </label>
-          </fieldset>
+          <p class="veld__hint">Wattzicht zit in de testfase en alles is gratis. Er wordt niets afgeschreven.</p>
 
           <div class="acties">
             <button class="wz-btn wz-btn--primary" type="submit" :disabled="bezig">
               {{ bezig ? 'Bezig…' : 'Account aanmaken' }}
             </button>
-            <button type="button" class="link" :disabled="bezig" @click="alIngelogd">
-              Ik heb al een account
-            </button>
+            <RouterLink to="/inloggen" class="link">Ik heb al een account</RouterLink>
           </div>
         </form>
 
@@ -411,17 +342,15 @@ async function alIngelogd() {
           </div>
 
           <p class="veld__hint">
-            Je eerste vijftig klanten zijn gratis. Wat het daarna kost spreken we met je af; we bellen
-            je voordat er iets verandert.
+            We zitten in de testfase, dus je betaalt niets. Na het aanmelden bekijken wij je bedrijf en zetten we
+            je installateurscode open.
           </p>
 
           <div class="acties">
             <button class="wz-btn wz-btn--primary" type="submit" :disabled="bezig">
               {{ bezig ? 'Bezig…' : 'Bedrijf aanmelden' }}
             </button>
-            <button type="button" class="link" :disabled="bezig" @click="alIngelogd">
-              Ik heb al een account
-            </button>
+            <RouterLink to="/inloggen" class="link">Ik heb al een account</RouterLink>
           </div>
         </form>
       </template>
@@ -562,66 +491,6 @@ input[aria-invalid='true'] {
   font-weight: 600;
 }
 
-/* Abonnementen: drie kaarten met een echte radio erin, zodat toetsenbord en schermlezer het snappen. */
-.plannen {
-  border: 0;
-  padding: 0;
-  margin: 0.5rem 0 0;
-  display: grid;
-  gap: 10px;
-}
-
-.plannen legend {
-  padding: 0 0 8px;
-}
-
-.plan {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-areas: 'radio kop prijs' 'radio uitleg uitleg';
-  gap: 2px 12px;
-  align-items: center;
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 1.5px solid var(--wz-line, #22365f);
-  cursor: pointer;
-  font-weight: 400;
-  transition: border-color 150ms ease;
-}
-
-.plan--aan {
-  border-color: var(--wz-accent-500, #f5c518);
-}
-
-.plan input {
-  grid-area: radio;
-  width: 20px;
-  height: 20px;
-  accent-color: var(--wz-accent-500, #f5c518);
-}
-
-.plan__kop {
-  grid-area: kop;
-  font-weight: 700;
-}
-
-.plan__prijs {
-  grid-area: prijs;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.plan__prijs small {
-  font-weight: 400;
-  color: var(--wz-text-soft, #9aa8c4);
-}
-
-.plan__uitleg {
-  grid-area: uitleg;
-  color: var(--wz-text-soft, #9aa8c4);
-  font-size: 0.86rem;
-}
-
 .acties {
   display: flex;
   flex-wrap: wrap;
@@ -634,6 +503,8 @@ input[aria-invalid='true'] {
   background: none;
   border: 0;
   padding: 0;
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   color: inherit;
   text-decoration: underline;
@@ -659,15 +530,7 @@ input[aria-invalid='true'] {
   padding-left: 1.1rem;
 }
 
-.melding {
-  padding: 0.8rem 1rem;
-  border-radius: 0.6rem;
-  margin: 0 0 1rem;
-}
 
-.melding--goed {
-  background: rgb(22 163 74 / 0.18);
-}
 
 .admin__hint {
   color: var(--wz-text-soft, #9aa8c4);

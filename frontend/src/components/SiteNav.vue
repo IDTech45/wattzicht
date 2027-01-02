@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { thema, wisselThema } from '@/utils/thema'
+import { useAuthStore } from '@/stores/auth'
 
 const open = ref(false)
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 watch(() => route.fullPath, () => (open.value = false))
 
 const links = [
@@ -12,6 +15,11 @@ const links = [
   { to: '/installateurs', label: 'Voor installateurs' },
   { to: '/app', label: 'De app' },
 ]
+
+async function uitloggen() {
+  await router.push('/')
+  auth.logout()
+}
 </script>
 
 <template>
@@ -24,11 +32,15 @@ const links = [
 
       <nav class="nav__links" :class="{ 'is-open': open }" aria-label="Hoofdmenu">
         <RouterLink v-for="l in links" :key="l.to" :to="l.to" class="nav__link">{{ l.label }}</RouterLink>
-        <RouterLink to="/portal" class="nav__link nav__link--portal">Installateursportal</RouterLink>
-        <RouterLink to="/aanmelden" class="nav__link nav__link--cta">Aanmelden</RouterLink>
+        <button v-if="auth.isLoggedIn" type="button" class="nav__link nav__uit" @click="uitloggen">Uitloggen</button>
+        <RouterLink v-else to="/aanmelden" class="nav__link nav__link--cta">Aanmelden</RouterLink>
       </nav>
 
       <div class="nav__acties">
+      <!-- Buiten het menu, zodat hij ook op een telefoon altijd in beeld staat. -->
+      <RouterLink :to="auth.isLoggedIn ? auth.startpagina : '/inloggen'" class="nav__inlog">
+        {{ !auth.isLoggedIn ? 'Inloggen' : auth.isAdmin ? 'Beheer' : auth.isInstaller ? 'Mijn klanten' : 'Mijn woning' }}
+      </RouterLink>
       <button
         class="nav__thema"
         type="button"
@@ -120,6 +132,7 @@ const links = [
   display: flex;
   align-items: center;
   gap: 4px;
+  margin-left: auto;
 }
 .nav__link {
   padding: 8px 14px;
@@ -147,10 +160,32 @@ const links = [
   background: var(--wz-cta-bg);
   color: var(--wz-cta-fg);
 }
-.nav__link--portal {
-  margin-left: 12px;
-  color: var(--wz-text);
+.nav__inlog {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
   border: 1.5px solid var(--wz-line-strong);
+  border-radius: 999px;
+  color: var(--wz-text);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav__inlog:hover {
+  border-color: var(--wz-accent-500);
+}
+.nav__inlog:focus-visible {
+  outline: 2px solid var(--wz-accent-500);
+  outline-offset: 2px;
+}
+.nav__uit {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
 }
 /* De twee ronde knoppen rechts horen bij elkaar; zonder dit zet space-between er 24px tussen. */
 .nav__acties {
@@ -218,9 +253,25 @@ const links = [
     padding: 14px;
     border-radius: var(--wz-radius-panel);
   }
-  .nav__link--portal {
-    margin: 8px 0 0;
-    text-align: center;
+}
+@media (max-width: 400px) {
+  .nav__bar {
+    gap: 8px;
+  }
+  .nav__inlog {
+    padding: 0 12px;
+  }
+  .nav__brand img {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .nav__acties {
+    gap: 4px;
+  }
+  .nav__inlog {
+    padding: 0 10px;
+    font-size: 0.92rem;
   }
 }
 </style>

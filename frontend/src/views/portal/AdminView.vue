@@ -613,9 +613,8 @@ onMounted(load)
         </Column>
       </DataTable>
       <p class="admin__hint">
-        Klik op een bedrijf om de klantenlijst hieronder te filteren. De bedragen zijn wat de
-        installateur aan ons betaalt, twee euro per actieve klant boven de eerste vijftig gratis.
-        Een installateur verdient niets aan Wattzicht.
+        Klik op een bedrijf om de klantenlijst hieronder te filteren. Zolang de testfase loopt betaalt een
+        installateur niets.
       </p>
     </template>
 

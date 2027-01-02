@@ -75,7 +75,7 @@ async function versturen() {
       </template>
 
       <p class="klein">
-        <RouterLink to="/portal/login">Terug naar inloggen</RouterLink>
+        <RouterLink to="/inloggen">Terug naar inloggen</RouterLink>
       </p>
     </div>
   </section>

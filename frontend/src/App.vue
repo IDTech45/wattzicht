@@ -1,12 +1,22 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import Toast from 'primevue/toast'
 import SiteNav from '@/components/SiteNav.vue'
 import SiteFooter from '@/components/SiteFooter.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const isPortal = computed(() => route.meta.layout === 'portal')
+
+// Loopt je sessie af terwijl je op een pagina staat waar je ingelogd voor moet zijn, dan terug naar inloggen.
+const router = useRouter()
+const auth = useAuthStore()
+watch(() => auth.isLoggedIn, (ja) => {
+  if (!ja && (route.meta.requiresAuth || route.meta.bewoner)) {
+    router.replace({ name: 'inloggen', query: { redirect: route.fullPath } })
+  }
+})
 </script>
 
 <template>

@@ -38,7 +38,7 @@ async function opslaan() {
   try {
     const antwoord = await wachtwoordHerstellen(token.value, wachtwoord.value)
     auth.zetSessie(antwoord)
-    router.replace(auth.isAdmin ? '/portal/beheer' : '/portal')
+    router.replace(auth.startpagina)
   } catch (e: unknown) {
     const bericht = e instanceof Error ? e.message : ''
     fout.value = bericht || 'Deze herstellink werkt niet meer. Vraag een nieuwe aan.'
@@ -86,7 +86,7 @@ async function opslaan() {
       </form>
 
       <p class="klein">
-        <RouterLink to="/portal/login">Terug naar inloggen</RouterLink>
+        <RouterLink to="/inloggen">Terug naar inloggen</RouterLink>
       </p>
     </div>
   </section>

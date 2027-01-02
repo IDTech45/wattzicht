@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { configureClient, login as apiLogin, type Installer, type LoginResponse } from '@/api/client'
+import { ApiError, configureClient, login as apiLogin, type Installer, type LoginResponse } from '@/api/client'
 
 const TOKEN_KEY = 'wz.token'
 const INSTALLER_KEY = 'wz.installer'
@@ -37,6 +37,10 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** Beheerder van Wattzicht zelf: ziet alle installateurs, niet alleen eigen klanten. */
   const isAdmin = computed(() => role.value === 'Admin')
+  const isInstaller = computed(() => role.value === 'Installer')
+
+  /** Waar je hoort na het inloggen. */
+  const startpagina = computed(() => (isAdmin.value ? '/portal/beheer' : isInstaller.value ? '/portal' : '/mijn'))
 
   function setSession(nextToken: string | null, nextInstaller: Installer | null, nextRole: string | null = null) {
     token.value = nextToken
@@ -65,11 +69,11 @@ export const useAuthStore = defineStore('auth', () => {
       setSession(res.token, res.installer, res.role ?? null)
       return true
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Inloggen is niet gelukt.'
+      // De tekst van de server verwijst naar de knoppen van Google en Apple; die staan alleen in de app.
       error.value =
-        msg.includes('401') || msg.toLowerCase().includes('unauthorized')
+        e instanceof ApiError && e.status === 401
           ? 'E-mailadres of wachtwoord klopt niet.'
-          : msg
+          : e instanceof Error ? e.message : 'Inloggen is niet gelukt.'
       return false
     } finally {
       busy.value = false
@@ -92,5 +96,5 @@ export const useAuthStore = defineStore('auth', () => {
     onUnauthorized: () => logout(),
   })
 
-  return { token, installer, role, busy, error, isLoggedIn, isAdmin, login, logout, updateInstaller, zetSessie }
+  return { token, installer, role, busy, error, isLoggedIn, isAdmin, isInstaller, startpagina, login, logout, updateInstaller, zetSessie }
 })

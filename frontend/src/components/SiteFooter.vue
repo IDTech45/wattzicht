@@ -15,7 +15,8 @@ const year = new Date().getFullYear()
         <RouterLink to="/">Voor thuis</RouterLink>
         <RouterLink to="/installateurs">Voor installateurs</RouterLink>
         <RouterLink to="/app">Download de app</RouterLink>
-        <RouterLink to="/portal">Installateursportal</RouterLink>
+        <RouterLink to="/inloggen">Inloggen</RouterLink>
+        <RouterLink to="/aanmelden">Aanmelden</RouterLink>
       </nav>
 
       <!--

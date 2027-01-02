@@ -53,6 +53,8 @@ services:
       # Het adres in de link van bevestigings- en herstelmails staat vast, zodat hij niet van de kopregels
       # van een verzoek afhangt.
       Api__PublicUrl: ${API_PUBLIC_URL:-https://api.wattzicht.nl}
+      # Testfase: installateurs betalen niets. Zonder dit rekent het beheer 2 euro per klant boven de vijftig.
+      Billing__PricePerHouseholdEur: ${BILLING_PRICE_EUR:-0}
       Seed__Enabled: ${SEED_ENABLED:-true}
       Seed__AdminAccount: ${SEED_ADMIN_ACCOUNT:-}
       Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-}

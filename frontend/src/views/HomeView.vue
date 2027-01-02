@@ -64,7 +64,7 @@ const vragen = [
   {
     vraag: 'Wat kost het?',
     antwoord:
-      'Koppelen en live meekijken is gratis en blijft gratis. Daarnaast komt er Wattzicht Plus, met je volledige historie en advies over laden: € 1,99 per maand of € 19,99 per jaar. Daar betaal je alleen voor als je er zelf voor kiest.',
+      'Niets. Wattzicht zit in de testfase en alles is gratis. Later komt er een betaalde versie met extra’s, Wattzicht Plus. Daar betaal je alleen voor als je er zelf voor kiest; koppelen en live meekijken blijft gratis.',
   },
   {
     vraag: 'Wie kan mijn gegevens zien?',
@@ -142,10 +142,10 @@ const features = [
         </p>
         <div class="hero__cta">
           <RouterLink to="/app" class="wz-btn wz-btn--primary">Download de app</RouterLink>
-          <RouterLink to="/installateurs" class="wz-btn wz-btn--ghost">Voor installateurs</RouterLink>
+          <RouterLink to="/aanmelden" class="wz-btn wz-btn--ghost">Gratis account maken</RouterLink>
         </div>
         <p class="hero__note">
-          Gratis voor iPhone en Android. Heeft je installateur een code voor je, dan vul je die bij het aanmelden in.
+          Gratis voor iPhone en Android. Heb je al een account? <RouterLink to="/inloggen">Log in</RouterLink>.
         </p>
       </div>
       <div class="hero__art">
@@ -234,7 +234,7 @@ const features = [
       <div>
         <h2>Zonder saldering telt elke kilowattuur die je zelf gebruikt</h2>
         <p class="wz-lead">
-          Per 1 januari 2027 vervalt de salderingsregeling. Stroom die je teruglevert aan het net levert nog maar een
+          Sinds 1 januari 2027 is de salderingsregeling voorbij. Stroom die je teruglevert aan het net levert nog maar een
           paar cent op, terwijl je voor stroom die je afneemt het volle tarief betaalt.
         </p>
       </div>
@@ -510,7 +510,6 @@ const features = [
     grid-template-columns: 1fr;
   }
   .hero__art {
-    order: -1;
     padding: 0;
     max-width: 480px;
     margin-inline: auto;

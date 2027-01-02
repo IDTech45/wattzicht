@@ -132,7 +132,7 @@ const guides = [
           </a>
         </div>
         <p class="top__note">
-          Liever geen app? Je apparaten koppel je ook <RouterLink to="/koppelen">hier op de website</RouterLink>.
+          Liever geen app? Je kunt ook <RouterLink to="/inloggen">op de website inloggen</RouterLink>.
         </p>
       </div>
       <div class="top__phone">

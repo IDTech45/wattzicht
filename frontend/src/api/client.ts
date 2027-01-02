@@ -535,6 +535,41 @@ export function enphaseCallback(code: string, state: string): Promise<void> {
 }
 
 /** De apparaten van het eigen huishouden. */
+export interface Me {
+  userId: string
+  email: string
+  emailVerified: boolean
+  household: { id: string; name: string } | null
+}
+
+/** Het beginscherm van een bewoner, zoals de app het ook krijgt. */
+export interface Dashboard {
+  live: Omit<LiveReading, 'timestamp'> & {
+    updatedAt: string | null
+    hasBattery: boolean
+    hasCharger: boolean
+    /** false = het verbruik of het net wordt niet gemeten; dan is de 0 geen meting. */
+    hasLoadData: boolean
+    hasGridData: boolean
+  }
+  today: DailySummary
+  thisMonth: DailySummary
+  thisYear: DailySummary
+  alerts: (Alert & { message: string })[]
+}
+
+export function getMe(): Promise<Me> {
+  return request<Me>('/me')
+}
+
+export function getDashboard(): Promise<Dashboard> {
+  return request<Dashboard>('/dashboard')
+}
+
+export async function bevestigingOpnieuw(): Promise<void> {
+  await request<null>('/auth/verify/resend', { method: 'POST' })
+}
+
 export function getMyDevices(): Promise<DeviceSummary[]> {
   return request<DeviceSummary[]>('/devices')
 }

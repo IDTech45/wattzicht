@@ -36,8 +36,8 @@
         opengaat, en je betaalt alleen als je er zelf voor kiest.
       </p>
       <p>
-        Plus kost € 1,99 per maand of € 19,99 per jaar, inclusief btw. Eén Plus geldt voor de hele woning, met
-        onbeperkt gebruikers en apparaten. De prijzen die in de app staan zijn leidend.
+        De prijs van Plus staat in de app zodra die opengaat, inclusief btw. Eén Plus geldt voor de hele woning, met
+        onbeperkt gebruikers en apparaten.
       </p>
 
       <h2>5. Betalen en opzeggen</h2>

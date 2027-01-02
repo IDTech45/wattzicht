@@ -34,7 +34,7 @@ const routes: RouteRecordRaw[] = [
     path: '/koppelen',
     name: 'connect',
     component: () => import('@/views/ConnectView.vue'),
-    meta: { title: 'Apparaten koppelen – Wattzicht' },
+    meta: { title: 'Apparaten koppelen – Wattzicht', bewoner: true },
   },
   {
     path: '/oauth/enphase',
@@ -80,11 +80,19 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Nieuw wachtwoord kiezen' },
   },
   {
-    path: '/portal/login',
-    name: 'portal-login',
-    component: () => import('@/views/portal/LoginView.vue'),
-    meta: { title: 'Inloggen – Wattzicht portal', layout: 'portal' },
+    path: '/inloggen',
+    name: 'inloggen',
+    component: () => import('@/views/InloggenView.vue'),
+    meta: { title: 'Inloggen – Wattzicht' },
   },
+  {
+    path: '/mijn',
+    name: 'mijn',
+    component: () => import('@/views/MijnWoningView.vue'),
+    meta: { title: 'Mijn woning – Wattzicht', bewoner: true },
+  },
+  // Het oude inlogscherm van installateurs; staat nog in bladwijzers en mails.
+  { path: '/portal/login', redirect: (to) => ({ name: 'inloggen', query: to.query }) },
   {
     path: '/portal',
     component: () => import('@/views/portal/PortalLayout.vue'),
@@ -138,8 +146,13 @@ const router = createRouter({
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
-  if (to.meta.requiresAuth && !auth.isLoggedIn) {
-    return { name: 'portal-login', query: { redirect: to.fullPath } }
+  if ((to.meta.requiresAuth || to.meta.bewoner) && !auth.isLoggedIn) {
+    return { name: 'inloggen', query: { redirect: to.fullPath } }
+  }
+  // Ieder op zijn eigen plek: het portal is voor installateurs en beheer, de woning voor de bewoner.
+  const bewoner = !auth.isAdmin && !auth.isInstaller
+  if ((to.meta.requiresAuth && bewoner) || (to.meta.bewoner && !bewoner)) {
+    return auth.startpagina
   }
   // Een installateur hoort niet in het beheerscherm; daar staan de klanten van zijn concurrenten.
   if (to.meta.requiresAdmin && !auth.isAdmin) {
@@ -151,8 +164,8 @@ router.beforeEach((to) => {
   if (auth.isAdmin && (to.name === 'portal-home' || to.name === 'portal-branding')) {
     return { name: 'portal-admin' }
   }
-  if (to.name === 'portal-login' && auth.isLoggedIn) {
-    return { name: auth.isAdmin ? 'portal-admin' : 'portal-home' }
+  if (to.name === 'inloggen' && auth.isLoggedIn) {
+    return auth.startpagina
   }
 })
 
